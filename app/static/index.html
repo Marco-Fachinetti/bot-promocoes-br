@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot Promoções BR — Deal & Alternative Finder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-lg">R$</span>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Bot Promoções BR</h1>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">Phase 3 • Multi-Store &amp; Export</span>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">
+          Find verified deals, real working coupons &amp; equivalent alternative-brand products across safe Brazilian stores.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <span id="dryRunBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm" title="Mandatory anti-purchase guardrails: safe_click(), POST/PUT/PATCH checkout blocker, and automatic cart cleanup.">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Dry-Run Safe Mode Active
+        </span>
+        <span id="fallbackApiBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-950/80 text-sky-300 border border-sky-500/40 font-medium">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          Google Shopping BR Fallback Active
+        </span>
+        <span id="headerStoreSummary" class="inline-flex items-center gap-1.5 text-slate-400">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          <span>Loading stores...</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Search & Filters Panel -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl mb-6">
+      <form id="searchForm" class="space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="queryInput"
+            type="text"
+            required
+            placeholder='Product name (e.g. "Suporte Articulado ELG F80N", "RTX 4060") or official product URL...'
+            class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none"
+          />
+          <button
+            type="submit"
+            id="searchBtn"
+            class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer shrink-0"
+          >
+            Search Deals
+          </button>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-sm text-slate-300">
+          <div class="flex items-center gap-2">
+            <label for="maxPriceInput" class="text-slate-400 text-xs uppercase tracking-wider font-medium">Max Price (R$)</label>
+            <input
+              id="maxPriceInput"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="e.g. 250"
+              class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-600 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="officialOnlyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+            <span>Official Stores Only (1P)</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="workingCouponsOnlyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+            <span>Working Coupons Only</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none" title="Runs Playwright cart verification under mandatory Dry-Run Safe Mode (safe_click + checkout network blocker + automatic cart cleanup)">
+            <input id="deepCartVerifyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-500" />
+            <span>Deep Cart Verification <span class="text-[11px] text-emerald-400">(Dry-Run Safe)</span></span>
+          </label>
+
+          <div class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 border-t border-slate-800/80">
+            <span class="text-slate-400 text-xs uppercase tracking-wider font-medium">Stores:</span>
+            <div id="storeCheckboxes" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span class="text-xs text-slate-500">Loading registered stores...</span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden mb-6 p-4 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-sm"></div>
+
+    <!-- Results Header Bar (Tabs + Top "Find Similar (Other Brands)" button) -->
+    <section id="resultsSection" class="hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-2">
+          <button
+            id="tabExact"
+            type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-800 text-white border border-slate-700"
+          >
+            Exact Product <span id="exactCountBadge" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-700 text-slate-200">0</span>
+          </button>
+          <button
+            id="tabSimilar"
+            type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+          >
+            Similar Products (Other Brands) <span id="similarCountBadge" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-800 text-slate-300">0</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label id="sameBrandToggleWrap" class="hidden inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="includeSameBrandInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-indigo-500" />
+            <span>Include same-brand models</span>
+          </label>
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition cursor-pointer disabled:opacity-40"
+            title="Export active tab results to CSV"
+          >
+            Export CSV
+          </button>
+          <button
+            id="exportJsonBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition cursor-pointer disabled:opacity-40"
+            title="Export active tab results to JSON"
+          >
+            Export JSON
+          </button>
+          <button
+            id="topSimilarBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm transition cursor-pointer shadow-lg shadow-indigo-500/20"
+          >
+            Find Similar (Other Brands)
+          </button>
+        </div>
+      </div>
+
+      <!-- Extracted Spec & Store Status Bar -->
+      <div id="metaBar" class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 space-y-3 text-xs">
+        <div id="specSummary" class="flex flex-wrap items-center gap-2"></div>
+        <div id="storeStatuses" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="loadingBox" class="hidden py-14 text-center">
+        <div class="inline-block w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p id="loadingText" class="text-sm text-slate-400">Searching verified Brazilian stores...</p>
+      </div>
+
+      <!-- Product Cards Grid -->
+      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-14 text-center bg-slate-900/40 border border-slate-800 rounded-2xl">
+        <p class="text-slate-300 font-medium">No matching in-stock offers found with the current filters.</p>
+        <p class="text-slate-500 text-sm mt-1">Try widening your max price, disabling 1P-only, or clicking "Find Similar (Other Brands)".</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      activeTab: 'exact',
+      exactData: null,
+      similarData: null,
+      lastQuery: '',
+      lastRefPrice: null,
+      lastRefBrand: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatBRL(value) {
+      if (value === null || value === undefined) return '—';
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getSelectedStores() {
+      return Array.from(document.querySelectorAll('input[name="store"]:checked')).map((el) => el.value);
+    }
+
+    function getFilters() {
+      const maxPriceRaw = $('maxPriceInput').value.trim();
+      const maxPrice = maxPriceRaw ? parseFloat(maxPriceRaw) : null;
+      return {
+        stores: getSelectedStores(),
+        max_price: Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : null,
+        official_only: $('officialOnlyInput').checked,
+        working_coupons_only: $('workingCouponsOnlyInput').checked,
+        enable_deep_cart_verification: $('deepCartVerifyInput').checked,
+      };
+    }
+
+    function showError(msg) {
+      const el = $('errorBanner');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function setLoading(isLoading, text = 'Searching verified Brazilian stores...') {
+      $('loadingText').textContent = text;
+      $('loadingBox').classList.toggle('hidden', !isLoading);
+      if (isLoading) {
+        $('cardsGrid').innerHTML = '';
+        $('emptyState').classList.add('hidden');
+      }
+    }
+
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const isExact = tab === 'exact';
+      $('tabExact').className = isExact
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-800 text-white border border-slate-700'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+      $('tabSimilar').className = !isExact
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600/25 text-indigo-200 border border-indigo-500/40'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+      $('sameBrandToggleWrap').classList.toggle('hidden', isExact);
+      renderCurrentTab();
+    }
+
+    function renderMeta(data, isSimilar) {
+      const spec = data.extracted_spec || {};
+      const badges = [];
+      if (spec.brand) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">Brand: <strong>${escapeHtml(spec.brand)}</strong></span>`);
+      if (spec.model) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">Model: <strong>${escapeHtml(spec.model)}</strong></span>`);
+      if (spec.ean) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">EAN: ${escapeHtml(spec.ean)}</span>`);
+      if (spec.reference_price) badges.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">Ref Price: <strong>${formatBRL(spec.reference_price)}</strong></span>`);
+      (spec.spec_tokens || []).forEach((tok) => {
+        badges.push(`<span class="px-2 py-0.5 rounded-md bg-indigo-950/70 text-indigo-300 border border-indigo-800/50">${escapeHtml(tok)}</span>`);
+      });
+      if (isSimilar && data.generated_similar_query) {
+        badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-950 text-slate-300 border border-slate-700">Brand-agnostic query: <code class="text-emerald-400">${escapeHtml(data.generated_similar_query)}</code></span>`);
+      }
+      if (data.filtered_out_count > 0) {
+        badges.push(`<span class="px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 border border-amber-800/50">${data.filtered_out_count} noise/out-of-stock filtered</span>`);
+      }
+      const csum = data.coupon_summary || {};
+      if (csum.verified_count > 0) {
+        badges.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 font-medium">${csum.verified_count} verified working coupon(s)</span>`);
+      }
+      if (data.deep_cart_verification_enabled) {
+        badges.push(`<span class="px-2 py-0.5 rounded-md bg-sky-950/70 text-sky-300 border border-sky-700/60">Deep Cart Verification: ON (Dry-Run Safe)</span>`);
+      }
+      $('specSummary').innerHTML = badges.join('');
+
+      const statusHtml = (data.store_statuses || []).map((st) => {
+        const stType = st.status_type || (st.ok ? 'success' : 'error');
+        if (stType === 'fallback' || (st.ok && st.via_fallback)) {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-950/70 text-sky-300 border border-sky-700/60" title="${escapeHtml(st.warning || 'Google Shopping BR fallback')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+            ${escapeHtml(st.store_display_name)}: ${st.count} via Fallback (${st.elapsed_ms}ms)
+          </span>`;
+        }
+        if (st.ok && stType === 'success') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            ${escapeHtml(st.store_display_name)}: Success • ${st.count} (${st.elapsed_ms}ms)
+          </span>`;
+        }
+        if (stType === 'timeout') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-950/60 text-orange-300 border border-orange-800/50" title="${escapeHtml(st.warning || 'Timed out')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+            ${escapeHtml(st.store_display_name)}: Timeout
+          </span>`;
+        }
+        if (stType === 'captcha') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/60 text-amber-300 border border-amber-800/50" title="${escapeHtml(st.warning || 'CAPTCHA/WAF skipped')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            ${escapeHtml(st.store_display_name)}: CAPTCHA skipped
+          </span>`;
+        }
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-950/60 text-rose-300 border border-rose-800/50" title="${escapeHtml(st.warning || '')}">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+          ${escapeHtml(st.store_display_name)}: ${escapeHtml(st.warning || 'Skipped')}
+        </span>`;
+      }).join('');
+      $('storeStatuses').innerHTML = statusHtml;
+    }
+
+    function sellerBadgeClass(tier) {
+      if (tier === '1P Official') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      if (tier === '3P Verified Marketplace') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      return 'bg-slate-800 text-slate-300 border-slate-700';
+    }
+
+    window.copyCouponCode = async function (code, btnEl) {
+      try {
+        await navigator.clipboard.writeText(code);
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Copied!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1400);
+      } catch (_e) {
+        // Fallback if clipboard API unavailable
+        window.prompt('Copy coupon code:', code);
+      }
+    };
+
+    function renderOfferCard(offer, isSimilar) {
+      const p = offer.price || {};
+      const basePrice = p.pix_price || p.regular_price || p.installment_total;
+      const finalPrice = (offer.final_verified_price !== null && offer.final_verified_price !== undefined)
+        ? offer.final_verified_price
+        : basePrice;
+      const isPix = Boolean(p.pix_price);
+      const vc = offer.verified_coupon || null;
+      const unverifiedList = offer.unverified_coupons || [];
+
+      let installmentHtml = '';
+      if (p.installment_count && p.installment_value) {
+        installmentHtml = `<div class="text-xs text-slate-400 mt-0.5">${p.installment_count}x de ${formatBRL(p.installment_value)} ${p.interest_free ? '<span class="text-emerald-400 font-medium">sem juros</span>' : ''}</div>`;
+      } else if (p.regular_price && p.pix_price && p.regular_price > p.pix_price) {
+        installmentHtml = `<div class="text-xs text-slate-400 mt-0.5">ou ${formatBRL(p.regular_price)} no cartão</div>`;
+      }
+
+      // Working Coupon Card (Tier 1 Native On-Page or Tier 2 Verified in Cart)
+      let couponCardHtml = '';
+      if (vc && vc.verified) {
+        const tierBadgeClass = vc.verification_tier === 'Verified in Cart'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+          : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+        const codeActionHtml = vc.code
+          ? `<button
+               type="button"
+               onclick="copyCouponCode('${escapeHtml(vc.code)}', this)"
+               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-dashed border-emerald-500/60 text-emerald-300 font-mono text-xs font-bold cursor-pointer transition"
+               title="Click to copy coupon code"
+             >${escapeHtml(vc.code)} <span class="text-[10px] font-sans font-normal text-slate-400">Copy</span></button>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-sky-500/40 text-sky-300 text-xs font-medium">☑ Check on-page coupon box</span>`;
+
+        couponCardHtml = `
+          <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/35 p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${tierBadgeClass}">
+                ${escapeHtml(vc.verification_tier)}
+              </span>
+              <span class="text-xs font-bold text-emerald-300">-${formatBRL(vc.computed_discount)}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              ${codeActionHtml}
+              <span class="text-[11px] text-slate-300">${escapeHtml(vc.label)}</span>
+            </div>
+            ${vc.conditions ? `<div class="text-[11px] text-slate-400">${escapeHtml(vc.conditions)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // Collapsed "Unverified — Test at Checkout" tag (never alters Final Verified Price)
+      let unverifiedHtml = '';
+      if (unverifiedList.length > 0) {
+        const itemsHtml = unverifiedList.map((u) => {
+          const codeStr = u.code ? `<code class="px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 font-mono text-[11px]">${escapeHtml(u.code)}</code>` : '';
+          return `<div class="flex items-center justify-between gap-2 py-1 border-t border-slate-800/80 first:border-t-0">
+            <div class="flex items-center gap-1.5">${codeStr}<span class="text-[11px] text-slate-400">${escapeHtml(u.label)}</span></div>
+            ${u.code ? `<button type="button" onclick="copyCouponCode('${escapeHtml(u.code)}', this)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Copy</button>` : ''}
+          </div>`;
+        }).join('');
+        unverifiedHtml = `
+          <details class="rounded-xl bg-slate-950/60 border border-slate-800 px-2.5 py-1.5 text-xs">
+            <summary class="cursor-pointer text-amber-300/90 font-medium select-none">
+              Unverified — Test at Checkout (${unverifiedList.length})
+            </summary>
+            <div class="mt-1.5 space-y-1">
+              <div class="text-[10px] text-slate-500">Not subtracted from Final Verified Price (login session required to verify).</div>
+              ${itemsHtml}
+            </div>
+          </details>
+        `;
+      }
+
+      const savingsHtml = (isSimilar && offer.savings_label)
+        ? `<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${
+            (offer.savings_vs_original || 0) > 0
+              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+              : 'bg-slate-800 text-slate-300 border border-slate-700'
+          }">${escapeHtml(offer.savings_label)}</div>`
+        : '';
+
+      const simBadge = (isSimilar && offer.similarity_score !== null && offer.similarity_score !== undefined)
+        ? `<span class="text-xs px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${Math.round(offer.similarity_score * 100)}% spec match</span>`
+        : '';
+
+      const specTags = [
+        offer.brand ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[11px] font-medium">${escapeHtml(offer.brand)}</span>` : '',
+        ...(offer.extracted_specs || []).slice(0, 3).map((s) => `<span class="px-2 py-0.5 rounded bg-slate-800/70 text-slate-400 text-[11px]">${escapeHtml(s)}</span>`),
+      ].filter(Boolean).join('');
+
+      const imgSrc = offer.image_url || '';
+      const imgHtml = imgSrc
+        ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(offer.title)}" loading="lazy" class="w-full h-44 object-contain bg-white rounded-xl p-2" />`
+        : `<div class="w-full h-44 rounded-xl bg-slate-800/80 flex items-center justify-center text-slate-500 text-xs">No image</div>`;
+
+      const encodedTitle = encodeURIComponent(offer.title);
+      const encodedBrand = encodeURIComponent(offer.brand || '');
+      const refPriceArg = finalPrice || 0;
+
+      const hasVerifiedDiscount = Boolean(vc && vc.verified && basePrice && finalPrice < basePrice);
+
+      return `
+        <article class="bg-slate-900 border ${hasVerifiedDiscount ? 'border-emerald-500/40' : 'border-slate-800'} hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3 transition shadow-lg">
+          <div class="space-y-3">
+            <div class="relative">
+              ${imgHtml}
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-950/90 text-white border border-slate-700">${escapeHtml(offer.store_display_name)}</span>
+              ${offer.rating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-950/90 text-amber-300 border border-slate-700">★ ${offer.rating.toFixed(1)}</span>` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${sellerBadgeClass(offer.seller_tier)}">
+                ${escapeHtml(offer.seller_tier)}${offer.seller_badge ? ' • ' + escapeHtml(offer.seller_badge) : ''}
+              </span>
+              ${simBadge}
+            </div>
+
+            <h3 class="text-sm font-semibold text-white leading-snug line-clamp-2" title="${escapeHtml(offer.title)}">
+              ${escapeHtml(offer.title)}
+            </h3>
+
+            ${specTags ? `<div class="flex flex-wrap gap-1">${specTags}</div>` : ''}
+          </div>
+
+          <div class="pt-3 border-t border-slate-800/90 space-y-3">
+            <!-- Original Price (PIX & Installments) -->
+            <div>
+              ${p.original_price ? `<div class="text-xs text-slate-500 line-through">${formatBRL(p.original_price)}</div>` : ''}
+              ${hasVerifiedDiscount ? `
+                <div class="text-xs text-slate-400">
+                  Original: <span class="line-through text-slate-500">${formatBRL(basePrice)}</span>
+                  ${isPix ? '<span class="text-slate-500"> (PIX)</span>' : ''}
+                </div>
+              ` : ''}
+              ${installmentHtml}
+            </div>
+
+            <!-- Working Coupon Card -->
+            ${couponCardHtml}
+
+            <!-- Highlighted Final Verified Price -->
+            <div class="rounded-xl ${hasVerifiedDiscount ? 'bg-emerald-500/10 border border-emerald-500/30 p-2.5' : ''}">
+              <div class="text-[10px] uppercase tracking-wider font-semibold ${hasVerifiedDiscount ? 'text-emerald-300' : 'text-slate-400'}">
+                Final Verified Price
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-emerald-400">${formatBRL(finalPrice)}</span>
+                ${isPix ? '<span class="text-xs font-medium text-emerald-300">à vista no PIX</span>' : ''}
+              </div>
+            </div>
+
+            ${unverifiedHtml}
+            ${savingsHtml}
+
+            <div class="flex items-center gap-2 pt-1">
+              <a
+                href="${escapeHtml(offer.url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex-1 text-center px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition"
+              >
+                Open Clean Link ↗
+              </a>
+              <button
+                type="button"
+                onclick="findSimilarFromCard('${encodedTitle}', ${refPriceArg}, '${encodedBrand}')"
+                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white font-medium text-xs border border-slate-700 transition cursor-pointer"
+                title="Find equivalent alternative-brand products"
+              >
+                Find Similar
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCurrentTab() {
+      const isSimilar = state.activeTab === 'similar';
+      const data = isSimilar ? state.similarData : state.exactData;
+      if (!data) return;
+
+      renderMeta(data, isSimilar);
+      const offers = data.offers || [];
+      $('emptyState').classList.toggle('hidden', offers.length > 0);
+      $('cardsGrid').innerHTML = offers.map((o) => renderOfferCard(o, isSimilar)).join('');
+    }
+
+    async function runExactSearch() {
+      const query = $('queryInput').value.trim();
+      const filters = getFilters();
+      if (!query) return;
+      if (!filters.stores.length) {
+        showError('Select at least one store.');
+        return;
+      }
+
+      showError('');
+      $('resultsSection').classList.remove('hidden');
+      state.lastQuery = query;
+      state.similarData = null;
+      $('similarCountBadge').textContent = '0';
+      setActiveTab('exact');
+      setLoading(true, `Searching "${query}" across ${filters.stores.length} store(s)...`);
+
+      try {
+        const res = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, ...filters }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Search failed');
+
+        state.exactData = data;
+        state.lastRefPrice = data.extracted_spec?.reference_price || null;
+        state.lastRefBrand = data.extracted_spec?.brand || null;
+        $('exactCountBadge').textContent = String((data.offers || []).length);
+        setLoading(false);
+        renderCurrentTab();
+      } catch (err) {
+        setLoading(false);
+        showError(err.message || 'Unexpected search error');
+      }
+    }
+
+    async function runSimilarSearch(overrideQuery = null, overridePrice = null, overrideBrand = null) {
+      const query = overrideQuery || state.exactData?.extracted_spec?.normalized_title || $('queryInput').value.trim();
+      const filters = getFilters();
+      if (!query) return;
+      if (!filters.stores.length) {
+        showError('Select at least one store.');
+        return;
+      }
+
+      const refPrice = overridePrice ?? state.lastRefPrice;
+      const refBrand = overrideBrand ?? state.lastRefBrand;
+      const includeSameBrand = $('includeSameBrandInput').checked;
+
+      showError('');
+      $('resultsSection').classList.remove('hidden');
+      setActiveTab('similar');
+      setLoading(true, 'Finding equivalent alternative-brand products...');
+
+      try {
+        const res = await fetch('/api/similar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            reference_price: refPrice && refPrice > 0 ? refPrice : null,
+            reference_brand: refBrand || null,
+            include_same_brand: includeSameBrand,
+            ...filters,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Similar search failed');
+
+        state.similarData = data;
+        $('similarCountBadge').textContent = String((data.offers || []).length);
+        setLoading(false);
+        renderCurrentTab();
+      } catch (err) {
+        setLoading(false);
+        showError(err.message || 'Unexpected similar search error');
+      }
+    }
+
+    window.findSimilarFromCard = function (encodedTitle, refPrice, encodedBrand) {
+      const title = decodeURIComponent(encodedTitle);
+      const brand = decodeURIComponent(encodedBrand) || null;
+      state.lastRefPrice = refPrice || null;
+      state.lastRefBrand = brand;
+      runSimilarSearch(title, refPrice || null, brand);
+    };
+
+    async function loadStoreRegistry() {
+      const container = $('storeCheckboxes');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const registry = data.store_registry || [];
+        if (data.fallback_search_configured) {
+          $('fallbackApiBadge').classList.remove('hidden');
+        }
+        const nativeCount = registry.filter((s) => s.mode === 'native').length;
+        $('headerStoreSummary').innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span><span>${registry.length} Whitelisted BR Stores (${nativeCount} Native)</span>`;
+
+        container.innerHTML = registry.map((s) => {
+          const isFb = s.mode === 'fallback_only';
+          const badge = isFb
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-800/50" title="CAPTCHA/WAF wall — uses SERPAPI_KEY fallback when configured">Fallback</span>`
+            : (s.supports_guest_cart_coupons
+                ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/40" title="Supports guest cart coupon verification">Guest Cart</span>`
+                : '');
+          return `
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="${escapeHtml(s.domain)}">
+              <input type="checkbox" name="store" value="${escapeHtml(s.id)}" ${s.default_enabled ? 'checked' : ''} class="rounded border-slate-600 bg-slate-950 text-emerald-500" />
+              <span class="${isFb ? 'text-slate-400' : 'text-slate-200'}">${escapeHtml(s.display_name)}</span>
+              ${badge}
+            </label>
+          `;
+        }).join('');
+      } catch (_err) {
+        container.innerHTML = `
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="mercadolivre" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>Mercado Livre</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="amazon" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>Amazon BR</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="kabum" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>KaBuM!</span></label>
+        `;
+      }
+    }
+
+    async function exportActiveResults(format) {
+      const isSimilar = state.activeTab === 'similar';
+      const data = isSimilar ? state.similarData : state.exactData;
+      const offers = data?.offers || [];
+      if (!offers.length) {
+        showError('No results available to export in this tab.');
+        return;
+      }
+      showError('');
+      try {
+        const res = await fetch(`/api/export/${format}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: data.query || state.lastQuery || '',
+            result_type: isSimilar ? 'similar' : 'exact',
+            offers,
+          }),
+        });
+        if (!res.ok) throw new Error('Export failed');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const slug = (data.query || state.lastQuery || 'results')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40) || 'results';
+        a.href = url;
+        a.download = `bot-promocoes-${isSimilar ? 'similar' : 'exact'}-${slug}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showError(err.message || `Failed to export ${format.toUpperCase()}`);
+      }
+    }
+
+    $('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runExactSearch();
+    });
+
+    $('tabExact').addEventListener('click', () => setActiveTab('exact'));
+    $('tabSimilar').addEventListener('click', () => {
+      if (state.similarData) {
+        setActiveTab('similar');
+      } else {
+        runSimilarSearch();
+      }
+    });
+    $('topSimilarBtn').addEventListener('click', () => runSimilarSearch());
+    $('exportCsvBtn').addEventListener('click', () => exportActiveResults('csv'));
+    $('exportJsonBtn').addEventListener('click', () => exportActiveResults('json'));
+    $('includeSameBrandInput').addEventListener('change', () => {
+      if (state.activeTab === 'similar') runSimilarSearch();
+    });
+
+    loadStoreRegistry();
+  </script>
+</body>
+</html>

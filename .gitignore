@@ -1,0 +1,29 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & local environment config (NEVER commit .env)
+.env
+.env.local
+
+# Local persistent browser login sessions & cookies (NEVER commit!)
+sessions/
+
+# PyInstaller build artifacts (upload dist/BotPromocoesBR.exe to GitHub Releases instead)
+build/
+dist/
+*.spec
+
+# Exports & OS/editor noise
+*.csv
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

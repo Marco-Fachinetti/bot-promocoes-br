@@ -79,6 +79,87 @@ def is_accessory_noise(title: str, query: str) -> bool:
     return False
 
 
+_QUERY_STOPWORDS = frozenset({
+    "de", "da", "do", "das", "dos", "para", "pra", "com", "sem", "em",
+    "no", "na", "nos", "nas", "por", "um", "uma", "uns", "umas", "a",
+    "o", "as", "os", "e", "ou", "ao", "aos",
+})
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def extract_query_tokens(query: str) -> list[str]:
+    """Extract normalized significant keyword tokens from a search query."""
+    norm = _normalize_text(query)
+    tokens = [
+        tok for tok in _TOKEN_RE.findall(norm)
+        if tok not in _QUERY_STOPWORDS and (len(tok) >= 2 or tok.isdigit())
+    ]
+    # Preserve order while deduplicating
+    seen: set[str] = set()
+    unique: list[str] = []
+    for tok in tokens:
+        if tok not in seen:
+            seen.add(tok)
+            unique.append(tok)
+    return unique
+
+
+def compute_keyword_relevance(title: str, query: str) -> tuple[int, int, float]:
+    """Score how closely `title` matches the full keyword `query`.
+
+    Returns:
+        (tier, exact_phrase_hit, match_ratio)
+        - tier 3: Full exact match — ALL significant query keywords appear in title
+        - tier 2: Strong partial match — >= 60% of keywords match (and >= 2 tokens)
+        - tier 1: Weak/generic match — only 1 token or < 60% matched
+        - tier 0: Irrelevant — 0 query keywords matched
+    """
+    q_tokens = extract_query_tokens(query)
+    if not q_tokens:
+        return (3, 0, 1.0)
+
+    norm_title = _normalize_text(title)
+    title_tokens = set(_TOKEN_RE.findall(norm_title))
+    compact_title = re.sub(r"[^a-z0-9]+", "", norm_title)
+
+    matched = 0
+    for tok in q_tokens:
+        if tok in title_tokens:
+            matched += 1
+        elif len(tok) >= 3 and tok in compact_title:
+            # Matches concatenated model codes like "rtx4060" or "f80n"
+            matched += 1
+
+    ratio = matched / len(q_tokens)
+
+    # Check if the contiguous normalized query phrase (or last 2 tokens, e.g. "razer huntsman") appears
+    norm_query = " ".join(q_tokens)
+    exact_phrase = 1 if (len(q_tokens) >= 2 and norm_query in norm_title) else 0
+    if not exact_phrase and len(q_tokens) >= 2:
+        tail_phrase = " ".join(q_tokens[-2:])
+        if tail_phrase in norm_title:
+            exact_phrase = 1
+
+    if matched == len(q_tokens):
+        tier = 3
+    elif matched >= 2 and ratio >= 0.6:
+        tier = 2
+    elif matched >= 1:
+        tier = 1
+    else:
+        tier = 0
+
+    return (tier, exact_phrase, round(ratio, 4))
+
+
+def exact_match_sort_key(offer: ProductOffer, query: str) -> tuple[int, int, float, float]:
+    """Sort key that strictly prioritizes full keyword matches, then lowest Final Verified Price."""
+    tier, exact_phrase, ratio = compute_keyword_relevance(offer.title, query)
+    price = offer.effective_final_price if offer.effective_final_price is not None else 999999.0
+    return (-tier, -exact_phrase, -ratio, price)
+
+
 def filter_offers(
     offers: list[ProductOffer],
     query: str,
@@ -87,6 +168,7 @@ def filter_offers(
     official_only: bool = False,
     reference_price: Optional[float] = None,
     enable_outlier_filter: bool = True,
+    enforce_keyword_relevance: bool = False,
 ) -> tuple[list[ProductOffer], int]:
     """Filter out unavailable, accessory-noise, price-outlier, and non-matching offers.
 
@@ -113,6 +195,30 @@ def filter_offers(
 
     if not market_valid:
         return [], filtered_out
+
+    # Stage 1.5: Exact keyword relevance filtering (for keyword Exact Product searches)
+    if enforce_keyword_relevance and len(extract_query_tokens(query)) >= 2:
+        scored = [(o, compute_keyword_relevance(o.title, query)) for o in market_valid]
+        max_tier = max(sc[0] for _, sc in scored)
+        if max_tier >= 3:
+            # We have genuine full-keyword matches: drop weak single-word generic noise (tier 0 & 1)
+            min_allowed_tier = 2
+        elif max_tier == 2:
+            # No full match, keep strong partial matches and drop single-word noise
+            min_allowed_tier = 2
+        else:
+            # Only weak matches exist: drop completely irrelevant (tier 0)
+            min_allowed_tier = 1
+
+        rel_valid: list[ProductOffer] = []
+        for o, (tier, _phrase, _ratio) in scored:
+            if tier >= min_allowed_tier:
+                rel_valid.append(o)
+            else:
+                filtered_out += 1
+        market_valid = rel_valid
+        if not market_valid:
+            return [], filtered_out
 
     # Stage 2: Statistical low-price outlier filter anchored on full market_valid prices
     low_cutoff: Optional[float] = None

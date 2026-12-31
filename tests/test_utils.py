@@ -3,7 +3,13 @@ from __future__ import annotations
 import pytest
 
 from models import PriceInfo, ProductOffer, SellerTier, StoreName
-from utils.anti_noise import filter_offers, is_accessory_noise, is_out_of_stock
+from utils.anti_noise import (
+    compute_keyword_relevance,
+    exact_match_sort_key,
+    filter_offers,
+    is_accessory_noise,
+    is_out_of_stock,
+)
 from utils.brl_parser import format_brl, parse_brl_amount, parse_price_info
 from utils.url_sanitizer import detect_store_from_url, is_whitelisted_url, sanitize_url
 
@@ -130,3 +136,28 @@ def test_filter_offers_removes_noise_outliers_out_of_stock_and_applies_filters()
 
     kept_1p, _ = filter_offers(offers, "RTX 4060", official_only=True, max_price=1950.00)
     assert [o.id for o in kept_1p] == ["1"]
+
+
+def test_exact_keyword_relevance_prioritizes_full_match_over_generic():
+    query = "teclado razer huntsman"
+    offers = [
+        _make_offer("generic_cheap", "Teclado Gamer Mancer Shade RGB Switch Blue", 99.90),
+        _make_offer("razer_other", "Teclado Mecânico Razer BlackWidow V3", 599.90),
+        _make_offer("huntsman_high", "Teclado Gamer Razer Huntsman V3 Pro TKL", 1499.90),
+        _make_offer("huntsman_low", "Teclado Mecânico Gamer Razer Huntsman Mini 60%", 649.90),
+        _make_offer("unrelated", "Mouse Gamer Logitech G203", 129.90),
+    ]
+
+    kept, filtered_out = filter_offers(
+        offers,
+        query,
+        enable_outlier_filter=False,
+        enforce_keyword_relevance=True,
+    )
+    kept.sort(key=lambda o: exact_match_sort_key(o, query))
+
+    # Generic single-word match ("Teclado Mancer") and unrelated mouse are filtered out
+    assert [o.id for o in kept] == ["huntsman_low", "huntsman_high", "razer_other"]
+    assert filtered_out == 2
+    assert compute_keyword_relevance("Teclado Razer Huntsman Mini", query)[0] == 3
+    assert compute_keyword_relevance("Teclado Gamer Mancer", query)[0] == 1

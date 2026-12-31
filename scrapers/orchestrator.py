@@ -37,7 +37,7 @@ from similarity.spec_extractor import (
     extract_spec_from_html,
     extract_spec_from_text,
 )
-from utils.anti_noise import filter_offers
+from utils.anti_noise import exact_match_sort_key, filter_offers
 from utils.url_sanitizer import ALLOWED_DOMAINS, detect_store_from_url, looks_like_url, sanitize_url
 
 
@@ -288,11 +288,14 @@ class SearchOrchestrator:
             max_price=req.max_price,
             official_only=req.official_only,
             reference_price=spec.reference_price,
+            enforce_keyword_relevance=not bool(spec.source_url),
         )
 
-        # Initial sort by lowest effective price so coupon engine inspects best candidates first
+        # Initial sort: prioritize full keyword matches first, then lowest effective price
         filtered_offers.sort(
-            key=lambda o: o.price.effective_price if o.price.effective_price is not None else 999999.0
+            key=lambda o: exact_match_sort_key(o, search_query)
+            if not spec.source_url
+            else (0, 0, 0.0, o.price.effective_price if o.price.effective_price is not None else 999999.0)
         )
 
         # Phase 2: Two-Tier Coupon Discovery & Verification Engine
@@ -305,9 +308,11 @@ class SearchOrchestrator:
         if req.working_coupons_only:
             filtered_offers = [o for o in filtered_offers if o.verified_coupon is not None]
 
-        # Strict sort by Lowest Final Verified Price
+        # Final sort: full keyword matches strictly first, then Lowest Final Verified Price within each tier
         filtered_offers.sort(
-            key=lambda o: o.effective_final_price if o.effective_final_price is not None else 999999.0
+            key=lambda o: exact_match_sort_key(o, search_query)
+            if not spec.source_url
+            else (0, 0, 0.0, o.effective_final_price if o.effective_final_price is not None else 999999.0)
         )
 
         # If reference price wasn't known, set it to the lowest Final Verified Price

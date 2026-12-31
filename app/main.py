@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,6 +17,8 @@ from models import ProductOffer, SearchRequest, SearchResponse, SimilarSearchReq
 from scrapers.base import BrowserManager
 from scrapers.orchestrator import SearchOrchestrator
 from utils.exporter import export_offers_csv, export_offers_json
+from utils.updater import check_for_update, download_and_schedule_install
+from version import APP_VERSION
 
 logging.basicConfig(
     level=logging.INFO,
@@ -35,9 +39,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="Bot Promoções BR — Phase 3 Multi-Store, Fallback & Export",
+    title="Bot Promoções BR — Multi-Store, Fallback, Export & Auto-Update",
     description="Safe Brazilian e-commerce deal finder, verified coupon engine, fallback search & export.",
-    version="0.3.0",
+    version=APP_VERSION,
     lifespan=lifespan,
 )
 
@@ -56,11 +60,32 @@ async def health():
         "status": "ok",
         "stores": [s["id"] for s in registry],
         "store_registry": registry,
-        "version": "0.3.0",
+        "version": APP_VERSION,
         "dry_run_safe_mode": True,
         "fallback_search_configured": orchestrator.fallback_client.is_configured(),
         "sessions": get_session_status(),
     }
+
+
+@app.get("/api/update/check")
+async def api_update_check():
+    return await check_for_update()
+
+
+class UpdateInstallRequest(BaseModel):
+    asset_url: str
+    asset_name: str
+
+
+@app.post("/api/update/install")
+async def api_update_install(req: UpdateInstallRequest):
+    result = await download_and_schedule_install(req.asset_url, req.asset_name)
+    if result.get("restarting"):
+        async def _exit_soon():
+            await asyncio.sleep(0.8)
+            os._exit(0)
+        asyncio.create_task(_exit_soon())
+    return result
 
 
 @app.get("/api/stores")

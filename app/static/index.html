@@ -17,7 +17,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
       <div>
         <div class="flex items-center gap-2.5">
           <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-lg">R$</span>
@@ -43,6 +43,28 @@
         </span>
       </div>
     </header>
+
+    <!-- Auto-Update Prompt Banner (shown only when a newer GitHub Release is available) -->
+    <div id="updateBanner" class="hidden mb-6 p-4 rounded-2xl bg-indigo-950/75 border border-indigo-500/50 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-2 text-sm font-semibold text-white">
+          <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span id="updateBannerTitle">New version available!</span>
+        </div>
+        <p id="updateBannerSubtitle" class="text-xs text-indigo-200/90"></p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-indigo-200 text-xs font-medium border border-indigo-500/30 transition">
+          Release Notes
+        </a>
+        <button id="installUpdateBtn" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition cursor-pointer shadow">
+          Update &amp; Restart Now
+        </button>
+        <button id="dismissUpdateBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-slate-800/70 text-slate-400 hover:text-slate-200 text-xs transition cursor-pointer">
+          Later
+        </button>
+      </div>
+    </div>
 
     <!-- Search & Filters Panel -->
     <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl mb-6">
@@ -703,7 +725,93 @@
       if (state.activeTab === 'similar') runSimilarSearch();
     });
 
+    let pendingUpdateInfo = null;
+
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch('/api/update/check');
+        if (!res.ok) return;
+        const info = await res.json();
+        if (!info.update_available || !info.asset_url) return;
+
+        pendingUpdateInfo = info;
+        $('updateBannerTitle').textContent = `Update available: v${info.latest_version} (you are using v${info.current_version})`;
+        $('updateBannerSubtitle').textContent = info.is_frozen
+          ? 'Click "Update & Restart Now" to automatically download and install the latest version (your saved logins are preserved).'
+          : 'A newer GitHub Release is available. Download the latest release or pull from GitHub.';
+        $('updateReleaseLink').href = info.release_url || '#';
+        if (!info.is_frozen) {
+          $('installUpdateBtn').textContent = 'Download Release';
+        }
+        $('updateBanner').classList.remove('hidden');
+      } catch (_err) {
+        // Silent fail when offline or rate-limited
+      }
+    }
+
+    async function triggerAutoUpdate() {
+      if (!pendingUpdateInfo) return;
+      if (!pendingUpdateInfo.is_frozen) {
+        window.open(pendingUpdateInfo.release_url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      const btn = $('installUpdateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Downloading update...';
+      $('updateBannerSubtitle').textContent = 'Downloading the newest release from GitHub. The app will restart automatically...';
+
+      try {
+        const res = await fetch('/api/update/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            asset_url: pendingUpdateInfo.asset_url,
+            asset_name: pendingUpdateInfo.asset_name,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          btn.disabled = false;
+          btn.textContent = 'Update & Restart Now';
+          $('updateBannerSubtitle').textContent = data.message || 'Update failed. Please download manually from GitHub.';
+          return;
+        }
+
+        btn.textContent = 'Restarting...';
+        $('updateBannerSubtitle').textContent = 'Installing update and restarting Bot Promoções BR... This page will reload automatically.';
+
+        // Poll /api/health until the newly launched version is online
+        const expectedVersion = pendingUpdateInfo.latest_version;
+        const pollTimer = setInterval(async () => {
+          try {
+            const h = await fetch('/api/health', { cache: 'no-store' });
+            if (h.ok) {
+              const hdata = await h.json();
+              if (hdata.version && hdata.version !== pendingUpdateInfo.current_version) {
+                clearInterval(pollTimer);
+                window.location.reload();
+              } else if (hdata.version === expectedVersion) {
+                clearInterval(pollTimer);
+                window.location.reload();
+              }
+            }
+          } catch (_e) {
+            // Expected while old EXE exits and new EXE starts
+          }
+        }, 1500);
+      } catch (_err) {
+        btn.disabled = false;
+        btn.textContent = 'Update & Restart Now';
+        $('updateBannerSubtitle').textContent = 'Network error while installing update. Try downloading manually from GitHub.';
+      }
+    }
+
+    $('installUpdateBtn').addEventListener('click', triggerAutoUpdate);
+    $('dismissUpdateBtn').addEventListener('click', () => $('updateBanner').classList.add('hidden'));
+
     loadStoreRegistry();
+    checkForAppUpdate();
   </script>
 </body>
 </html>

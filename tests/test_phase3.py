@@ -34,7 +34,14 @@ from scrapers.secondary_stores import (
 )
 from scrapers.terabyteshop import TerabyteShopScraper
 from utils.exporter import EXPORT_CSV_COLUMNS, export_offers_csv, export_offers_json
+from utils.updater import (
+    is_newer_version,
+    is_trusted_github_asset_url,
+    parse_version_tuple,
+    select_windows_asset,
+)
 from utils.url_sanitizer import detect_store_from_url, is_whitelisted_url, sanitize_url
+from version import APP_VERSION
 
 
 # ---------------------------------------------------------------------------
@@ -390,7 +397,7 @@ def test_api_health_stores_and_export_endpoints():
     h = client.get("/api/health")
     assert h.status_code == 200
     hdata = h.json()
-    assert hdata["version"] == "0.3.0"
+    assert hdata["version"] == APP_VERSION
     assert "pichau" in hdata["stores"]
     assert "terabyteshop" in hdata["stores"]
     assert "magalu" in hdata["stores"]
@@ -412,3 +419,28 @@ def test_api_health_stores_and_export_endpoints():
     r_json = client.post("/api/export/json", json={"query": "ssd 1tb", "result_type": "similar", "offers": [offer_payload]})
     assert r_json.status_code == 200
     assert r_json.json()["offers"][0]["clean_url"] == "https://www.pichau.com.br/ssd-kingston-nv3-1tb-12345"
+
+
+# ---------------------------------------------------------------------------
+# 6. Auto-Updater Security & Version Logic
+# ---------------------------------------------------------------------------
+
+def test_updater_version_comparison_and_trusted_urls():
+    assert parse_version_tuple("v0.3.2") == (0, 3, 2)
+    assert is_newer_version("0.3.3", "0.3.2") is True
+    assert is_newer_version("v1.0.0", "0.3.2") is True
+    assert is_newer_version("0.3.2", "0.3.2") is False
+    assert is_newer_version("0.3.1", "0.3.2") is False
+
+    assert is_trusted_github_asset_url("https://github.com/Marco-Fachinetti/bot-promocoes-br/releases/download/v0.3.3/BotPromocoesBR.zip") is True
+    assert is_trusted_github_asset_url("https://objects.githubusercontent.com/abc/file.zip") is True
+    assert is_trusted_github_asset_url("http://github.com/insecure.zip") is False
+    assert is_trusted_github_asset_url("https://evil.com/BotPromocoesBR.exe") is False
+
+    assets = [
+        {"name": "BotPromocoesBR.exe", "browser_download_url": "https://github.com/o/r/releases/download/v1/BotPromocoesBR.exe"},
+        {"name": "BotPromocoesBR-v0.3.3-Windows.zip", "browser_download_url": "https://github.com/o/r/releases/download/v1/BotPromocoesBR-v0.3.3-Windows.zip"},
+    ]
+    name, url = select_windows_asset(assets)
+    assert name == "BotPromocoesBR-v0.3.3-Windows.zip"
+    assert url is not None and url.endswith(".zip")

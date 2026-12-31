@@ -195,7 +195,7 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="font-display font-bold text-base sm:text-lg tracking-tight text-white">Bot Promoções BR</span>
-            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full glass-pill text-teal-300">v0.3.4</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full glass-pill text-teal-300">v0.3.5</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Store Verified Deal &amp; Coupon Engine</p>
         </div>
@@ -342,6 +342,21 @@
             <input id="includeSameBrandInput" type="checkbox" class="rounded border-white/25 bg-slate-950/60 accent-fuchsia-400" />
             <span>Include same-brand models</span>
           </label>
+          <div class="inline-flex items-center gap-1.5">
+            <label for="sortSelect" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold hidden sm:inline">Sort:</label>
+            <select
+              id="sortSelect"
+              class="glass-input rounded-xl px-3 py-2 text-xs text-slate-100 font-medium outline-none cursor-pointer"
+              title="Sort displayed results"
+            >
+              <option value="best_match" class="bg-slate-900 text-white">Best Match</option>
+              <option value="price_asc" class="bg-slate-900 text-white">Lowest Price</option>
+              <option value="price_desc" class="bg-slate-900 text-white">Highest Price</option>
+              <option value="discount_desc" class="bg-slate-900 text-white">Biggest Coupon / Discount</option>
+              <option value="rating_desc" class="bg-slate-900 text-white">Highest Rating</option>
+              <option value="store_asc" class="bg-slate-900 text-white">Store (A–Z)</option>
+            </select>
+          </div>
           <button
             id="exportCsvBtn"
             type="button"
@@ -713,13 +728,72 @@
       `;
     }
 
+    function getOfferFinalPrice(offer) {
+      const p = offer.price || {};
+      if (offer.final_verified_price !== null && offer.final_verified_price !== undefined) {
+        return offer.final_verified_price;
+      }
+      return p.pix_price || p.regular_price || p.installment_total || 999999;
+    }
+
+    function getOfferDiscountAmount(offer) {
+      const vc = offer.verified_coupon;
+      if (vc && vc.verified && vc.computed_discount > 0) {
+        return vc.computed_discount;
+      }
+      const p = offer.price || {};
+      const finalP = getOfferFinalPrice(offer);
+      if (p.original_price && finalP < p.original_price) {
+        return p.original_price - finalP;
+      }
+      return 0;
+    }
+
+    function getSortedOffers(offers) {
+      const list = Array.isArray(offers) ? [...offers] : [];
+      const mode = $('sortSelect') ? $('sortSelect').value : 'best_match';
+      if (mode === 'best_match') {
+        return list;
+      }
+      if (mode === 'price_asc') {
+        return list.sort((a, b) => getOfferFinalPrice(a) - getOfferFinalPrice(b));
+      }
+      if (mode === 'price_desc') {
+        return list.sort((a, b) => getOfferFinalPrice(b) - getOfferFinalPrice(a));
+      }
+      if (mode === 'discount_desc') {
+        return list.sort((a, b) => {
+          const da = getOfferDiscountAmount(a);
+          const db = getOfferDiscountAmount(b);
+          if (db !== da) return db - da;
+          return getOfferFinalPrice(a) - getOfferFinalPrice(b);
+        });
+      }
+      if (mode === 'rating_desc') {
+        return list.sort((a, b) => {
+          const ra = a.rating ?? -1;
+          const rb = b.rating ?? -1;
+          if (rb !== ra) return rb - ra;
+          return getOfferFinalPrice(a) - getOfferFinalPrice(b);
+        });
+      }
+      if (mode === 'store_asc') {
+        return list.sort((a, b) => {
+          const sa = (a.store_display_name || '').localeCompare(b.store_display_name || '', 'pt-BR');
+          if (sa !== 0) return sa;
+          return getOfferFinalPrice(a) - getOfferFinalPrice(b);
+        });
+      }
+      return list;
+    }
+
     function renderCurrentTab() {
       const isSimilar = state.activeTab === 'similar';
       const data = isSimilar ? state.similarData : state.exactData;
       if (!data) return;
 
       renderMeta(data, isSimilar);
-      const offers = data.offers || [];
+      const offers = getSortedOffers(data.offers || []);
       $('emptyState').classList.toggle('hidden', offers.length > 0);
       $('cardsGrid').innerHTML = offers.map((o) => renderOfferCard(o, isSimilar)).join('');
     }
@@ -852,7 +926,7 @@
     async function exportActiveResults(format) {
       const isSimilar = state.activeTab === 'similar';
       const data = isSimilar ? state.similarData : state.exactData;
-      const offers = data?.offers || [];
+      const offers = getSortedOffers(data?.offers || []);
       if (!offers.length) {
         showError('No results available to export in this tab.');
         return;
@@ -985,6 +1059,7 @@
     $('topSimilarBtn').addEventListener('click', () => runSimilarSearch());
     $('exportCsvBtn').addEventListener('click', () => exportActiveResults('csv'));
     $('exportJsonBtn').addEventListener('click', () => exportActiveResults('json'));
+    $('sortSelect').addEventListener('change', () => renderCurrentTab());
     $('includeSameBrandInput').addEventListener('change', () => {
       if (state.activeTab === 'similar') runSimilarSearch();
     });

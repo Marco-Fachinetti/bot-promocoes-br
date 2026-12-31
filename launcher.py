@@ -45,6 +45,31 @@ def _open_browser_when_ready(url: str) -> None:
 
 def main() -> None:
     multiprocessing.freeze_support()
+
+    # Optional login mode: BotPromocoesBR.exe --login blocked|mercadolivre|magalu|shopee|amazon|all
+    if "--login" in sys.argv:
+        import asyncio
+        from login_session import open_login_browser
+        from models import StoreName
+
+        idx = sys.argv.index("--login")
+        target = sys.argv[idx + 1].lower() if idx + 1 < len(sys.argv) else "blocked"
+        if target == "blocked":
+            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+        elif target == "all":
+            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.AMAZON]
+        else:
+            stores = [StoreName(target)]
+
+        print("=" * 64)
+        print("  Bot Promoções BR — Local Store Login Helper")
+        print("  Log in to each browser window, then CLOSE the window to save.")
+        print("=" * 64)
+        for st in stores:
+            asyncio.run(open_login_browser(st, wait_for_close=True))
+        print("All selected store sessions saved! You can now run BotPromocoesBR.exe.")
+        return
+
     port = _find_free_port(8000)
     url = f"http://127.0.0.1:{port}"
 

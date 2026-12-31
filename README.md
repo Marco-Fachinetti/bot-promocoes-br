@@ -4,7 +4,7 @@ A safe, local **Brazilian e-commerce deal finder, verified coupon engine, and eq
 
 ## Features
 
-- **11 Whitelisted Brazilian Stores:** Strict HTTPS domain whitelist with automatic affiliate & tracking parameter stripping (`tag`, `utm_*`, `matt_*`, `gclid`, `fbclid`, `ref`, etc.).
+- **12 Whitelisted Stores:** Strict HTTPS domain whitelist with automatic affiliate & tracking parameter stripping (`tag`, `utm_*`, `matt_*`, `gclid`, `fbclid`, `ref`, etc.).
 - **Brazilian Pricing & Seller Transparency:** Parses **PIX (`à vista no PIX`)** vs. **installment (`10x/12x sem juros`)** prices, classifies `1P Official` vs. `3P Verified Marketplace`, filters out-of-stock listings, and removes accessory noise / low-price outliers.
 - **Two-Tier Verified Coupon Engine (Dry-Run Safe):**
   - **Tier 1 (Native On-Page):** Extracts checkbox coupons, promo badges, and store JSON metadata directly from product pages.
@@ -30,6 +30,7 @@ A safe, local **Brazilian e-commerce deal finder, verified coupon engine, and eq
 | **Casas Bahia** | `casasbahia.com.br` | Fallback-Only (`SERPAPI_KEY`) | — |
 | **Ponto Frio** | `pontofrio.com.br` | Fallback-Only (`SERPAPI_KEY`) | — |
 | **Shopee BR** | `shopee.com.br` | Fallback-Only (`SERPAPI_KEY`) | Optional Auth Session |
+| **AliExpress** | `pt.aliexpress.com` | Native | Native Promos |
 
 ---
 
@@ -102,6 +103,7 @@ Output: `dist\BotPromocoesBR.exe` (upload this file to **GitHub Releases** when 
 │   ├── orchestrator.py        # Concurrent multi-store search & fallback coordinator
 │   ├── fallback_search.py     # Optional SerpAPI Google Shopping BR fallback
 │   ├── amazon.py              # Amazon BR scraper
+│   ├── aliexpress.py          # AliExpress Brazil scraper
 │   ├── mercadolivre.py        # Mercado Livre scraper
 │   ├── kabum.py               # KaBuM! scraper
 │   ├── pichau.py              # Pichau scraper

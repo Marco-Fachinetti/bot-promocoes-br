@@ -138,6 +138,89 @@ class BrowserManager:
                         pass
 
     @classmethod
+    async def fetch_html_with_session(
+        cls,
+        session_dir,
+        url: str,
+        *,
+        wait_selector: Optional[str] = None,
+        timeout_ms: int = 18000,
+    ) -> tuple[Optional[str], Optional[str]]:
+        """Render a page using a saved local Playwright persistent profile (with Edge/Chrome fallback)."""
+        from coupons.safety import attach_dry_run_network_interceptor
+
+        async with cls._semaphore:
+            pw = None
+            context = None
+            page = None
+            try:
+                from playwright.async_api import async_playwright
+
+                pw = await async_playwright().start()
+                launch_args = [
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                ]
+                last_exc = None
+                for channel in (None, "msedge", "chrome"):
+                    try:
+                        kwargs = {
+                            "user_data_dir": str(session_dir),
+                            "headless": True,
+                            "user_agent": DEFAULT_USER_AGENT,
+                            "locale": "pt-BR",
+                            "timezone_id": "America/Sao_Paulo",
+                            "viewport": {"width": 1366, "height": 900},
+                            "args": launch_args,
+                        }
+                        if channel:
+                            kwargs["channel"] = channel
+                        context = await pw.chromium.launch_persistent_context(**kwargs)
+                        break
+                    except Exception as exc:
+                        last_exc = exc
+                if context is None:
+                    raise last_exc  # type: ignore[misc]
+
+                await attach_dry_run_network_interceptor(context, block_media=True)
+                page = context.pages[0] if context.pages else await context.new_page()
+                response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+                if wait_selector:
+                    try:
+                        await page.wait_for_selector(wait_selector, timeout=6000)
+                    except Exception:
+                        pass
+                else:
+                    await page.wait_for_timeout(1200)
+
+                html = await page.content()
+                status = response.status if response else 200
+                if BaseScraper.is_blocked_or_captcha(html, status):
+                    return None, f"Blocked or CAPTCHA challenge detected (HTTP {status})"
+                return html, None
+            except asyncio.TimeoutError:
+                return None, "Playwright session navigation timed out"
+            except Exception as exc:
+                return None, f"Playwright session error: {type(exc).__name__}"
+            finally:
+                if page is not None:
+                    try:
+                        await page.close()
+                    except Exception:
+                        pass
+                if context is not None:
+                    try:
+                        await context.close()
+                    except Exception:
+                        pass
+                if pw is not None:
+                    try:
+                        await pw.stop()
+                    except Exception:
+                        pass
+
+    @classmethod
     async def close(cls):
         async with cls._lock:
             if cls._browser is not None:

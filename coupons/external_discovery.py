@@ -113,6 +113,12 @@ _STORE_SLUGS: dict[StoreName, dict[str, str]] = {
         "cuponomia": "shopee",
         "meliuz": "shopee",
     },
+    StoreName.ALIEXPRESS: {
+        "pelando": "aliexpress",
+        "promobit": "aliexpress",
+        "cuponomia": "aliexpress",
+        "meliuz": "aliexpress",
+    },
 }
 
 _EXPIRED_MARKERS = (

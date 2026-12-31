@@ -20,7 +20,9 @@ from scrapers.base import DEFAULT_USER_AGENT
 STORE_LOGIN_URLS = {
     StoreName.AMAZON: "https://www.amazon.com.br/",
     StoreName.MERCADO_LIVRE: "https://www.mercadolivre.com.br/",
+    StoreName.MAGALU: "https://www.magazineluiza.com.br/",
     StoreName.SHOPEE: "https://shopee.com.br/buyer/login",
+    StoreName.ALIEXPRESS: "https://pt.aliexpress.com/",
 }
 
 SAFETY_WARNING_BANNER = """
@@ -58,15 +60,27 @@ async def open_login_browser(store: StoreName, *, wait_for_close: bool = False) 
     from playwright.async_api import async_playwright
 
     async with async_playwright() as pw:
-        context = await pw.chromium.launch_persistent_context(
-            user_data_dir=str(session_dir),
-            headless=False,
-            user_agent=DEFAULT_USER_AGENT,
-            locale="pt-BR",
-            timezone_id="America/Sao_Paulo",
-            viewport={"width": 1280, "height": 860},
-            args=["--disable-blink-features=AutomationControlled"],
-        )
+        context = None
+        last_exc = None
+        for channel in (None, "msedge", "chrome"):
+            try:
+                kwargs = {
+                    "user_data_dir": str(session_dir),
+                    "headless": False,
+                    "user_agent": DEFAULT_USER_AGENT,
+                    "locale": "pt-BR",
+                    "timezone_id": "America/Sao_Paulo",
+                    "viewport": {"width": 1280, "height": 860},
+                    "args": ["--disable-blink-features=AutomationControlled"],
+                }
+                if channel:
+                    kwargs["channel"] = channel
+                context = await pw.chromium.launch_persistent_context(**kwargs)
+                break
+            except Exception as exc:
+                last_exc = exc
+        if context is None:
+            raise last_exc  # type: ignore[misc]
         # Keep dry-run purchase network interceptor active even during login helper
         # (strict_allowlist=False here ONLY so login form POSTs can succeed, while all order/payment POSTs stay blocked)
         await attach_dry_run_network_interceptor(
@@ -115,9 +129,9 @@ def main() -> int:
     )
     parser.add_argument(
         "--store",
-        choices=["amazon", "mercadolivre", "shopee", "all"],
+        choices=["amazon", "mercadolivre", "magalu", "shopee", "aliexpress", "blocked", "all"],
         default="all",
-        help="Target store to log in to (default: all).",
+        help="Target store to log in to (default: all; 'blocked' opens Mercado Livre, Magalu & Shopee).",
     )
     parser.add_argument(
         "--status",
@@ -156,11 +170,12 @@ def main() -> int:
             print("Aborted by user.")
             return 0
 
-    targets = (
-        [StoreName.AMAZON, StoreName.MERCADO_LIVRE, StoreName.SHOPEE]
-        if args.store == "all"
-        else [StoreName(args.store)]
-    )
+    if args.store == "all":
+        targets = [StoreName.AMAZON, StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+    elif args.store == "blocked":
+        targets = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+    else:
+        targets = [StoreName(args.store)]
 
     for store in targets:
         asyncio.run(open_login_browser(store, wait_for_close=args.wait_for_close))

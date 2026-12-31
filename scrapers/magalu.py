@@ -65,12 +65,22 @@ class MagazineLuizaScraper(BaseScraper):
         except Exception as exc:
             httpx_err = f"httpx error: {type(exc).__name__}"
 
-        # Attempt 2 (capped): Playwright fallback — degrade gracefully if WAF blocks
-        html, pw_err = await BrowserManager.fetch_html(
-            url,
-            wait_selector="[data-testid='product-card-container'], main a[href*='/p/']",
-            timeout_ms=15000,
-        )
+        # Attempt 2 (capped): Playwright fallback — use saved session if available, else anonymous
+        from coupons.cart_verifier import get_session_dir, has_saved_session
+
+        if has_saved_session(self.store):
+            html, pw_err = await BrowserManager.fetch_html_with_session(
+                get_session_dir(self.store),
+                url,
+                wait_selector="[data-testid='product-card-container'], main a[href*='/p/']",
+                timeout_ms=18000,
+            )
+        else:
+            html, pw_err = await BrowserManager.fetch_html(
+                url,
+                wait_selector="[data-testid='product-card-container'], main a[href*='/p/']",
+                timeout_ms=15000,
+            )
         if pw_err or not html:
             return [], f"CAPTCHA/WAF skipped ({pw_err or httpx_err})"
 

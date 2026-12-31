@@ -21,6 +21,7 @@ from models import (
     SellerTier,
     StoreName,
 )
+from scrapers.aliexpress import AliExpressScraper
 from scrapers.carrefour import CarrefourScraper
 from scrapers.fallback_search import SerpAPIFallbackClient, load_dotenv_key
 from scrapers.magalu import MagazineLuizaScraper
@@ -82,6 +83,11 @@ from utils.url_sanitizer import detect_store_from_url, is_whitelisted_url, sanit
             "https://shopee.com.br/SSD-1TB-i.12345.67890?sp_atk=abc&utm_source=z",
             StoreName.SHOPEE,
             "https://shopee.com.br/SSD-1TB-i.12345.67890",
+        ),
+        (
+            "//pt.aliexpress.com/item/1005007614526322.html?algo_pvid=abc&spm=a2g0o",
+            StoreName.ALIEXPRESS,
+            "https://pt.aliexpress.com/item/1005007614526322.html",
         ),
     ],
 )
@@ -352,6 +358,32 @@ def test_export_csv_and_json_fields():
     assert parsed["offers"][0]["similarity_score"] == 0.92
 
 
+def test_aliexpress_parser_brl_installments_and_choice():
+    html = """
+    <div>
+      <a href="//pt.aliexpress.com/item/1005012447904093.html?algo_pvid=xyz">
+        <img src="//ae-pic-a1.aliexpress-media.com/kf/ssd.jpg" alt="SSD SATA III 1TB Netac" />
+        <h3>SSD SATA III 1TB Netac Entrega Rápida</h3>
+        <span>Choice 28 vendido(s) 4.9 ( 10 ) R$210,00 3 X R$70 sem juros</span>
+      </a>
+    </div>
+    """
+    offers = AliExpressScraper()._parse_html_cards(html, limit=5)
+    assert len(offers) == 1
+    o = offers[0]
+    assert o.store == StoreName.ALIEXPRESS
+    assert o.id == "aliexpress_1005012447904093"
+    assert o.url == "https://pt.aliexpress.com/item/1005012447904093.html"
+    assert o.image_url == "https://ae-pic-a1.aliexpress-media.com/kf/ssd.jpg"
+    assert o.price.regular_price == 210.0
+    assert o.price.installment_count == 3
+    assert o.price.installment_value == 70.0
+    assert o.price.interest_free is True
+    assert o.rating == 4.9
+    assert o.review_count == 10
+    assert o.seller_tier == SellerTier.OFFICIAL_1P
+
+
 def test_api_health_stores_and_export_endpoints():
     client = TestClient(app)
 
@@ -363,11 +395,12 @@ def test_api_health_stores_and_export_endpoints():
     assert "terabyteshop" in hdata["stores"]
     assert "magalu" in hdata["stores"]
     assert "carrefour" in hdata["stores"]
-    assert len(hdata["store_registry"]) == 11
+    assert "aliexpress" in hdata["stores"]
+    assert len(hdata["store_registry"]) == 12
 
     s = client.get("/api/stores")
     assert s.status_code == 200
-    assert len(s.json()["stores"]) == 11
+    assert len(s.json()["stores"]) == 12
 
     offer_payload = _sample_offer().model_dump(mode="json")
 

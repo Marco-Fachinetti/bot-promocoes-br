@@ -14,6 +14,7 @@ from models import (
     StoreName,
     StoreStatus,
 )
+from scrapers.aliexpress import AliExpressScraper
 from scrapers.amazon import AmazonScraper
 from scrapers.base import BaseScraper
 from scrapers.carrefour import CarrefourScraper
@@ -52,6 +53,7 @@ _STORE_METADATA: dict[StoreName, dict[str, object]] = {
     StoreName.CASASBAHIA: {"domain": "casasbahia.com.br", "tier": "secondary", "guest_cart": False, "auth_cart": False, "default_enabled": False},
     StoreName.PONTOFRIO: {"domain": "pontofrio.com.br", "tier": "secondary", "guest_cart": False, "auth_cart": False, "default_enabled": False},
     StoreName.SHOPEE: {"domain": "shopee.com.br", "tier": "secondary", "guest_cart": False, "auth_cart": True, "default_enabled": False},
+    StoreName.ALIEXPRESS: {"domain": "pt.aliexpress.com", "tier": "priority", "guest_cart": False, "auth_cart": False, "default_enabled": True},
 }
 
 
@@ -82,6 +84,7 @@ class SearchOrchestrator:
             StoreName.CASASBAHIA: CasasBahiaScraper(),
             StoreName.PONTOFRIO: PontoFrioScraper(),
             StoreName.SHOPEE: ShopeeScraper(),
+            StoreName.ALIEXPRESS: AliExpressScraper(),
         }
         self.coupon_engine = CouponEngine(self.scrapers)
         self.fallback_client = fallback_client or SerpAPIFallbackClient()

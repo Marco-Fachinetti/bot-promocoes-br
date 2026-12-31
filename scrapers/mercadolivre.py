@@ -157,11 +157,20 @@ class MercadoLivreScraper(BaseScraper):
             return [], f"Web httpx error: {type(exc).__name__}"
 
     async def _search_via_playwright(self, query: str, limit: int) -> tuple[list[ProductOffer], Optional[str]]:
+        from coupons.cart_verifier import get_session_dir, has_saved_session
+
         slug = quote_plus(query.strip()).replace("+", "-")
         url = _ML_WEB_SEARCH.format(slug=slug)
-        html, err = await BrowserManager.fetch_html(
-            url, wait_selector="li.ui-search-layout__item, div.poly-card"
-        )
+        if has_saved_session(self.store):
+            html, err = await BrowserManager.fetch_html_with_session(
+                get_session_dir(self.store),
+                url,
+                wait_selector="li.ui-search-layout__item, div.poly-card",
+            )
+        else:
+            html, err = await BrowserManager.fetch_html(
+                url, wait_selector="li.ui-search-layout__item, div.poly-card"
+            )
         if err or not html:
             return [], err or "Empty Playwright response"
         offers = self._parse_listing_html(html, limit)

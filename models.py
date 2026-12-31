@@ -17,6 +17,7 @@ class StoreName(str, Enum):
     CASASBAHIA = "casasbahia"
     PONTOFRIO = "pontofrio"
     SHOPEE = "shopee"
+    ALIEXPRESS = "aliexpress"
 
 
 class SellerTier(str, Enum):
@@ -139,6 +140,7 @@ DEFAULT_ENABLED_STORES: list[StoreName] = [
     StoreName.TERABYTESHOP,
     StoreName.MAGALU,
     StoreName.CARREFOUR,
+    StoreName.ALIEXPRESS,
 ]
 
 

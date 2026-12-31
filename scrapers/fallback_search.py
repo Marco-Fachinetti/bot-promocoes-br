@@ -40,6 +40,7 @@ _STORE_DISPLAY_NAMES: dict[StoreName, str] = {
     StoreName.CASASBAHIA: "Casas Bahia",
     StoreName.PONTOFRIO: "Ponto Frio",
     StoreName.SHOPEE: "Shopee BR",
+    StoreName.ALIEXPRESS: "AliExpress",
 }
 
 _OFFICIAL_1P_STORES: frozenset[StoreName] = frozenset({

@@ -19,6 +19,8 @@ ALLOWED_DOMAINS: dict[str, StoreName] = {
     "casasbahia.com.br": StoreName.CASASBAHIA,
     "pontofrio.com.br": StoreName.PONTOFRIO,
     "shopee.com.br": StoreName.SHOPEE,
+    "aliexpress.com": StoreName.ALIEXPRESS,
+    "aliexpress.com.br": StoreName.ALIEXPRESS,
 }
 
 # Disallowed tracking/redirect subdomains even on whitelisted roots
@@ -115,7 +117,9 @@ def detect_store_from_url(url: str) -> Optional[StoreName]:
     if not url:
         return None
     candidate = url.strip()
-    if not _URL_PREFIX_RE.match(candidate):
+    if candidate.startswith("//"):
+        candidate = f"https:{candidate}"
+    elif not _URL_PREFIX_RE.match(candidate):
         candidate = f"https://{candidate}"
     try:
         parsed = urlparse(candidate)
@@ -213,6 +217,12 @@ def sanitize_url(url: str) -> Optional[str]:
         clean_params = []
     elif store == StoreName.SHOPEE and "-i." in path:
         clean_params = []
+    elif store == StoreName.ALIEXPRESS:
+        m_ali = re.search(r"/item/(\d+)\.html", path, re.IGNORECASE)
+        if m_ali:
+            return f"https://pt.aliexpress.com/item/{m_ali.group(1)}.html"
+        if "/item/" in path:
+            clean_params = []
 
     clean_query = urlencode(clean_params)
     return urlunparse((scheme, netloc, path, "", clean_query, ""))

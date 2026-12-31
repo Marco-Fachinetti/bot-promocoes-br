@@ -171,9 +171,9 @@ def main() -> int:
             return 0
 
     if args.store == "all":
-        targets = [StoreName.AMAZON, StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+        targets = [StoreName.AMAZON, StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.ALIEXPRESS]
     elif args.store == "blocked":
-        targets = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+        targets = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.ALIEXPRESS]
     else:
         targets = [StoreName(args.store)]
 

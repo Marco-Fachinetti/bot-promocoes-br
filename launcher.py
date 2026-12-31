@@ -55,9 +55,9 @@ def main() -> None:
         idx = sys.argv.index("--login")
         target = sys.argv[idx + 1].lower() if idx + 1 < len(sys.argv) else "blocked"
         if target == "blocked":
-            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE]
+            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.ALIEXPRESS]
         elif target == "all":
-            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.AMAZON]
+            stores = [StoreName.MERCADO_LIVRE, StoreName.MAGALU, StoreName.SHOPEE, StoreName.ALIEXPRESS, StoreName.AMAZON]
         else:
             stores = [StoreName(target)]
 

@@ -3,9 +3,176 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bot Promoções BR — Deal & Alternative Finder</title>
+  <title>Bot Promoções BR — Aurora Glass Deal Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.048);
+      --glass-bg-strong: rgba(255, 255, 255, 0.075);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-border-hover: rgba(255, 255, 255, 0.24);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070913;
+      color: #eef2ff;
+      overflow-x: hidden;
+    }
+
+    h1, h2, .font-display {
+      font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    }
+
+    /* Aurora + subtle architectural grid backdrop */
+    .aurora-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 60% 48% at 22% 8%, rgba(45, 212, 191, 0.24), transparent 64%),
+        radial-gradient(ellipse 55% 46% at 82% 14%, rgba(192, 132, 252, 0.26), transparent 64%),
+        radial-gradient(ellipse 50% 45% at 52% 28%, rgba(99, 102, 241, 0.18), transparent 68%),
+        radial-gradient(ellipse 65% 50% at 15% 88%, rgba(139, 92, 246, 0.16), transparent 65%),
+        radial-gradient(ellipse 55% 45% at 88% 85%, rgba(45, 212, 191, 0.13), transparent 65%),
+        linear-gradient(180deg, #090c1a 0%, #070913 48%, #090b17 100%);
+    }
+
+    .aurora-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 18%, #000 30%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 18%, #000 30%, transparent 100%);
+    }
+
+    /* Core glass surfaces */
+    .glass-nav {
+      background: rgba(15, 19, 36, 0.56);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 12px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    .glass-panel {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.032) 100%);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 22px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    .glass-card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.078) 0%, rgba(17, 22, 43, 0.52) 100%);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 16px 40px rgba(0, 0, 0, 0.36);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--glass-border-hover);
+      box-shadow: var(--glass-highlight), 0 24px 54px rgba(0, 0, 0, 0.52), 0 0 28px rgba(139, 92, 246, 0.12);
+    }
+
+    .glass-card-deal {
+      border-color: rgba(45, 212, 191, 0.38);
+      box-shadow: var(--glass-highlight), 0 16px 42px rgba(0, 0, 0, 0.4), 0 0 26px rgba(45, 212, 191, 0.12);
+    }
+
+    .glass-input {
+      background: rgba(7, 10, 22, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .glass-input:focus {
+      background: rgba(9, 13, 28, 0.72);
+      border-color: rgba(94, 234, 212, 0.65);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: all 0.18s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-aurora-mint {
+      background: linear-gradient(135deg, #5eead4 0%, #2dd4bf 55%, #34d399 100%);
+      color: #051318;
+      box-shadow: 0 0 28px rgba(45, 212, 191, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-aurora-mint:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      box-shadow: 0 0 36px rgba(45, 212, 191, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-aurora-violet {
+      background: linear-gradient(135deg, #818cf8 0%, #a855f7 55%, #d946ef 100%);
+      color: #ffffff;
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-aurora-violet:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 0 36px rgba(168, 85, 247, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .aurora-gradient-text {
+      background: linear-gradient(90deg, #5eead4 0%, #60a5fa 48%, #e879f9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .store-chip {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: all 0.16s ease;
+    }
+
+    .store-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -14,60 +181,81 @@
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-lg">R$</span>
-          <h1 class="text-2xl font-bold tracking-tight text-white">Bot Promoções BR</h1>
-          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">Phase 3 • Multi-Store &amp; Export</span>
+<body class="min-h-screen antialiased selection:bg-teal-400/30 selection:text-teal-100">
+  <div class="aurora-backdrop"></div>
+  <div class="aurora-grid"></div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Floating Glass Navbar -->
+    <header class="glass-nav rounded-2xl px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-7">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-display font-bold text-base text-slate-950 shadow-lg" style="background: linear-gradient(135deg, #5eead4 0%, #818cf8 55%, #e879f9 100%); box-shadow: 0 0 22px rgba(129, 140, 248, 0.35);">
+          R$
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-base sm:text-lg tracking-tight text-white">Bot Promoções BR</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full glass-pill text-teal-300">v0.3.3</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Store Verified Deal &amp; Coupon Engine</p>
         </div>
-        <p class="text-sm text-slate-400 mt-1">
-          Find verified deals, real working coupons &amp; equivalent alternative-brand products across safe Brazilian stores.
-        </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5 text-xs">
-        <span id="dryRunBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm" title="Mandatory anti-purchase guardrails: safe_click(), POST/PUT/PATCH checkout blocker, and automatic cart cleanup.">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          Dry-Run Safe Mode Active
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="dryRunBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/10 text-teal-200 border border-teal-400/30 font-medium backdrop-blur-md" title="Mandatory anti-purchase guardrails: safe_click(), POST/PUT/PATCH checkout blocker, and automatic cart cleanup.">
+          <span class="inline-block w-2 h-2 rounded-full bg-teal-300 animate-pulse shadow-[0_0_8px_#5eead4]"></span>
+          Dry-Run Safe Mode
         </span>
-        <span id="fallbackApiBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-950/80 text-sky-300 border border-sky-500/40 font-medium">
-          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-          Google Shopping BR Fallback Active
+        <span id="fallbackApiBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-400/10 text-sky-200 border border-sky-400/30 font-medium backdrop-blur-md">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-300"></span>
+          Google Shopping BR Fallback
         </span>
-        <span id="headerStoreSummary" class="inline-flex items-center gap-1.5 text-slate-400">
-          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+        <span id="headerStoreSummary" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill text-slate-200">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-fuchsia-400"></span>
           <span>Loading stores...</span>
         </span>
       </div>
     </header>
 
     <!-- Auto-Update Prompt Banner (shown only when a newer GitHub Release is available) -->
-    <div id="updateBanner" class="hidden mb-6 p-4 rounded-2xl bg-indigo-950/75 border border-indigo-500/50 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div id="updateBanner" class="hidden mb-6 p-4 rounded-2xl glass-panel border-fuchsia-400/35 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="background: linear-gradient(135deg, rgba(129, 140, 248, 0.16) 0%, rgba(217, 70, 239, 0.12) 100%);">
       <div class="space-y-0.5">
         <div class="flex items-center gap-2 text-sm font-semibold text-white">
-          <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span class="inline-block w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse shadow-[0_0_10px_#e879f9]"></span>
           <span id="updateBannerTitle">New version available!</span>
         </div>
-        <p id="updateBannerSubtitle" class="text-xs text-indigo-200/90"></p>
+        <p id="updateBannerSubtitle" class="text-xs text-indigo-100/85"></p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-indigo-200 text-xs font-medium border border-indigo-500/30 transition">
+        <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl glass-btn text-indigo-100 text-xs font-medium">
           Release Notes
         </a>
-        <button id="installUpdateBtn" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition cursor-pointer shadow">
+        <button id="installUpdateBtn" type="button" class="px-4 py-1.5 rounded-xl btn-aurora-violet text-xs font-semibold cursor-pointer">
           Update &amp; Restart Now
         </button>
-        <button id="dismissUpdateBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-slate-800/70 text-slate-400 hover:text-slate-200 text-xs transition cursor-pointer">
+        <button id="dismissUpdateBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-slate-300/80 hover:text-white text-xs transition cursor-pointer">
           Later
         </button>
       </div>
     </div>
 
-    <!-- Search & Filters Panel -->
-    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl mb-6">
+    <!-- Hero Section -->
+    <section class="text-center max-w-3xl mx-auto mb-7">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill text-xs text-slate-200 mb-4">
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-950" style="background: linear-gradient(90deg, #5eead4, #c084fc);">LIVE</span>
+        <span>Verified PIX prices, real working coupons &amp; brand-agnostic alternatives</span>
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
+        Find real deals that
+        <span class="aurora-gradient-text block sm:inline">actually save you money</span>
+      </h1>
+      <p class="text-sm sm:text-base text-slate-300/80 mt-3 max-w-2xl mx-auto">
+        Search across whitelisted Brazilian &amp; international stores with strict URL sanitization, verified coupons, and instant CSV/JSON export.
+      </p>
+    </section>
+
+    <!-- Frosted Glass Search & Filters Console -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-6 mb-7">
       <form id="searchForm" class="space-y-4">
         <div class="flex flex-col sm:flex-row gap-3">
           <input
@@ -75,50 +263,50 @@
             type="text"
             required
             placeholder='Product name (e.g. "Suporte Articulado ELG F80N", "RTX 4060") or official product URL...'
-            class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none"
+            class="flex-1 glass-input rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-400/80 outline-none"
           />
           <button
             type="submit"
             id="searchBtn"
-            class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer shrink-0"
+            class="px-7 py-3.5 rounded-2xl btn-aurora-mint font-semibold text-sm cursor-pointer shrink-0"
           >
             Search Deals
           </button>
         </div>
 
         <!-- Filters Row -->
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-sm text-slate-300">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1 text-sm text-slate-200">
           <div class="flex items-center gap-2">
-            <label for="maxPriceInput" class="text-slate-400 text-xs uppercase tracking-wider font-medium">Max Price (R$)</label>
+            <label for="maxPriceInput" class="text-slate-300/80 text-xs uppercase tracking-wider font-medium">Max Price (R$)</label>
             <input
               id="maxPriceInput"
               type="number"
               min="1"
               step="any"
               placeholder="e.g. 250"
-              class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-600 outline-none focus:border-emerald-500"
+              class="w-28 glass-input rounded-xl px-3 py-1.5 text-sm text-white placeholder-slate-500 outline-none"
             />
           </div>
 
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <input id="officialOnlyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl store-chip cursor-pointer select-none text-xs sm:text-sm">
+            <input id="officialOnlyInput" type="checkbox" class="rounded border-white/25 bg-slate-950/60 accent-teal-400" />
             <span>Official Stores Only (1P)</span>
           </label>
 
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <input id="workingCouponsOnlyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl store-chip cursor-pointer select-none text-xs sm:text-sm">
+            <input id="workingCouponsOnlyInput" type="checkbox" class="rounded border-white/25 bg-slate-950/60 accent-teal-400" />
             <span>Working Coupons Only</span>
           </label>
 
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none" title="Runs Playwright cart verification under mandatory Dry-Run Safe Mode (safe_click + checkout network blocker + automatic cart cleanup)">
-            <input id="deepCartVerifyInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-500" />
-            <span>Deep Cart Verification <span class="text-[11px] text-emerald-400">(Dry-Run Safe)</span></span>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl store-chip cursor-pointer select-none text-xs sm:text-sm" title="Runs Playwright cart verification under mandatory Dry-Run Safe Mode (safe_click + checkout network blocker + automatic cart cleanup)">
+            <input id="deepCartVerifyInput" type="checkbox" class="rounded border-white/25 bg-slate-950/60 accent-fuchsia-400" />
+            <span>Deep Cart Verification <span class="text-[11px] text-teal-300 font-medium">(Dry-Run Safe)</span></span>
           </label>
 
-          <div class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 border-t border-slate-800/80">
-            <span class="text-slate-400 text-xs uppercase tracking-wider font-medium">Stores:</span>
-            <div id="storeCheckboxes" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span class="text-xs text-slate-500">Loading registered stores...</span>
+          <div class="w-full flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+            <span class="text-slate-400 text-xs uppercase tracking-wider font-semibold mr-1">Stores:</span>
+            <div id="storeCheckboxes" class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-400">Loading registered stores...</span>
             </div>
           </div>
         </div>
@@ -126,37 +314,38 @@
     </section>
 
     <!-- Error Banner -->
-    <div id="errorBanner" class="hidden mb-6 p-4 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-sm"></div>
+    <div id="errorBanner" class="hidden mb-6 p-4 rounded-2xl bg-rose-500/15 backdrop-blur-xl border border-rose-400/35 text-rose-100 text-sm shadow-lg"></div>
 
-    <!-- Results Header Bar (Tabs + Top "Find Similar (Other Brands)" button) -->
+    <!-- Results Section -->
     <section id="resultsSection" class="hidden space-y-5">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+      <!-- Results Header Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="flex items-center gap-2">
           <button
             id="tabExact"
             type="button"
-            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-800 text-white border border-slate-700"
+            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-white/12 text-white border border-white/20 shadow-inner"
           >
-            Exact Product <span id="exactCountBadge" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-700 text-slate-200">0</span>
+            Exact Product <span id="exactCountBadge" class="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-teal-400/20 text-teal-200 border border-teal-400/30">0</span>
           </button>
           <button
             id="tabSimilar"
             type="button"
-            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+            class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-300 hover:text-white border border-transparent"
           >
-            Similar Products (Other Brands) <span id="similarCountBadge" class="ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-800 text-slate-300">0</span>
+            Similar Products (Other Brands) <span id="similarCountBadge" class="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-white/10 text-slate-200">0</span>
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label id="sameBrandToggleWrap" class="hidden inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-            <input id="includeSameBrandInput" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-indigo-500" />
+        <div class="flex flex-wrap items-center gap-2">
+          <label id="sameBrandToggleWrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl store-chip text-xs text-slate-200 cursor-pointer select-none">
+            <input id="includeSameBrandInput" type="checkbox" class="rounded border-white/25 bg-slate-950/60 accent-fuchsia-400" />
             <span>Include same-brand models</span>
           </label>
           <button
             id="exportCsvBtn"
             type="button"
-            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition cursor-pointer disabled:opacity-40"
+            class="px-3.5 py-2 rounded-xl glass-btn text-slate-100 font-medium text-xs cursor-pointer disabled:opacity-40"
             title="Export active tab results to CSV"
           >
             Export CSV
@@ -164,7 +353,7 @@
           <button
             id="exportJsonBtn"
             type="button"
-            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition cursor-pointer disabled:opacity-40"
+            class="px-3.5 py-2 rounded-xl glass-btn text-slate-100 font-medium text-xs cursor-pointer disabled:opacity-40"
             title="Export active tab results to JSON"
           >
             Export JSON
@@ -172,7 +361,7 @@
           <button
             id="topSimilarBtn"
             type="button"
-            class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm transition cursor-pointer shadow-lg shadow-indigo-500/20"
+            class="px-4 py-2 rounded-xl btn-aurora-violet font-semibold text-xs sm:text-sm cursor-pointer"
           >
             Find Similar (Other Brands)
           </button>
@@ -180,24 +369,24 @@
       </div>
 
       <!-- Extracted Spec & Store Status Bar -->
-      <div id="metaBar" class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 space-y-3 text-xs">
+      <div id="metaBar" class="glass-panel rounded-2xl p-4 space-y-3 text-xs">
         <div id="specSummary" class="flex flex-wrap items-center gap-2"></div>
         <div id="storeStatuses" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
       <!-- Loading Indicator -->
-      <div id="loadingBox" class="hidden py-14 text-center">
-        <div class="inline-block w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p id="loadingText" class="text-sm text-slate-400">Searching verified Brazilian stores...</p>
+      <div id="loadingBox" class="hidden py-16 text-center glass-panel rounded-3xl">
+        <div class="inline-block w-9 h-9 border-2 border-teal-300 border-t-fuchsia-400 rounded-full animate-spin mb-3"></div>
+        <p id="loadingText" class="text-sm text-slate-200 font-medium">Searching verified stores...</p>
       </div>
 
       <!-- Product Cards Grid -->
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
       <!-- Empty State -->
-      <div id="emptyState" class="hidden py-14 text-center bg-slate-900/40 border border-slate-800 rounded-2xl">
-        <p class="text-slate-300 font-medium">No matching in-stock offers found with the current filters.</p>
-        <p class="text-slate-500 text-sm mt-1">Try widening your max price, disabling 1P-only, or clicking "Find Similar (Other Brands)".</p>
+      <div id="emptyState" class="hidden py-16 text-center glass-panel rounded-3xl">
+        <p class="text-white font-semibold">No matching in-stock offers found with the current filters.</p>
+        <p class="text-slate-300/75 text-sm mt-1">Try widening your max price, disabling 1P-only, or clicking "Find Similar (Other Brands)".</p>
       </div>
     </section>
   </div>
@@ -255,7 +444,7 @@
       el.classList.remove('hidden');
     }
 
-    function setLoading(isLoading, text = 'Searching verified Brazilian stores...') {
+    function setLoading(isLoading, text = 'Searching verified stores...') {
       $('loadingText').textContent = text;
       $('loadingBox').classList.toggle('hidden', !isLoading);
       if (isLoading) {
@@ -268,11 +457,11 @@
       state.activeTab = tab;
       const isExact = tab === 'exact';
       $('tabExact').className = isExact
-        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-800 text-white border border-slate-700'
-        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-white/12 text-white border border-white/20 shadow-inner'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-300 hover:text-white border border-transparent';
       $('tabSimilar').className = !isExact
-        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600/25 text-indigo-200 border border-indigo-500/40'
-        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-fuchsia-500/20 text-fuchsia-100 border border-fuchsia-400/40 shadow-[0_0_18px_rgba(217,70,239,0.2)]'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-300 hover:text-white border border-transparent';
       $('sameBrandToggleWrap').classList.toggle('hidden', isExact);
       renderCurrentTab();
     }
@@ -280,56 +469,56 @@
     function renderMeta(data, isSimilar) {
       const spec = data.extracted_spec || {};
       const badges = [];
-      if (spec.brand) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">Brand: <strong>${escapeHtml(spec.brand)}</strong></span>`);
-      if (spec.model) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">Model: <strong>${escapeHtml(spec.model)}</strong></span>`);
-      if (spec.ean) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">EAN: ${escapeHtml(spec.ean)}</span>`);
-      if (spec.reference_price) badges.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">Ref Price: <strong>${formatBRL(spec.reference_price)}</strong></span>`);
+      if (spec.brand) badges.push(`<span class="px-2.5 py-1 rounded-full glass-pill text-slate-100">Brand: <strong>${escapeHtml(spec.brand)}</strong></span>`);
+      if (spec.model) badges.push(`<span class="px-2.5 py-1 rounded-full glass-pill text-slate-100">Model: <strong>${escapeHtml(spec.model)}</strong></span>`);
+      if (spec.ean) badges.push(`<span class="px-2.5 py-1 rounded-full glass-pill text-slate-200">EAN: ${escapeHtml(spec.ean)}</span>`);
+      if (spec.reference_price) badges.push(`<span class="px-2.5 py-1 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/35">Ref Price: <strong>${formatBRL(spec.reference_price)}</strong></span>`);
       (spec.spec_tokens || []).forEach((tok) => {
-        badges.push(`<span class="px-2 py-0.5 rounded-md bg-indigo-950/70 text-indigo-300 border border-indigo-800/50">${escapeHtml(tok)}</span>`);
+        badges.push(`<span class="px-2.5 py-1 rounded-full bg-indigo-400/15 text-indigo-200 border border-indigo-400/30">${escapeHtml(tok)}</span>`);
       });
       if (isSimilar && data.generated_similar_query) {
-        badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-950 text-slate-300 border border-slate-700">Brand-agnostic query: <code class="text-emerald-400">${escapeHtml(data.generated_similar_query)}</code></span>`);
+        badges.push(`<span class="px-2.5 py-1 rounded-full glass-pill text-slate-200">Brand-agnostic query: <code class="text-teal-300">${escapeHtml(data.generated_similar_query)}</code></span>`);
       }
       if (data.filtered_out_count > 0) {
-        badges.push(`<span class="px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 border border-amber-800/50">${data.filtered_out_count} noise/out-of-stock filtered</span>`);
+        badges.push(`<span class="px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30">${data.filtered_out_count} noise/out-of-stock filtered</span>`);
       }
       const csum = data.coupon_summary || {};
       if (csum.verified_count > 0) {
-        badges.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 font-medium">${csum.verified_count} verified working coupon(s)</span>`);
+        badges.push(`<span class="px-2.5 py-1 rounded-full bg-teal-400/20 text-teal-100 border border-teal-300/40 font-semibold">${csum.verified_count} verified working coupon(s)</span>`);
       }
       if (data.deep_cart_verification_enabled) {
-        badges.push(`<span class="px-2 py-0.5 rounded-md bg-sky-950/70 text-sky-300 border border-sky-700/60">Deep Cart Verification: ON (Dry-Run Safe)</span>`);
+        badges.push(`<span class="px-2.5 py-1 rounded-full bg-sky-400/15 text-sky-200 border border-sky-400/35">Deep Cart Verification: ON (Dry-Run Safe)</span>`);
       }
       $('specSummary').innerHTML = badges.join('');
 
       const statusHtml = (data.store_statuses || []).map((st) => {
         const stType = st.status_type || (st.ok ? 'success' : 'error');
         if (stType === 'fallback' || (st.ok && st.via_fallback)) {
-          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-950/70 text-sky-300 border border-sky-700/60" title="${escapeHtml(st.warning || 'Google Shopping BR fallback')}">
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-400/12 text-sky-200 border border-sky-400/35 backdrop-blur-md" title="${escapeHtml(st.warning || 'Google Shopping BR fallback')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_6px_#7dd3fc]"></span>
             ${escapeHtml(st.store_display_name)}: ${st.count} via Fallback (${st.elapsed_ms}ms)
           </span>`;
         }
         if (st.ok && stType === 'success') {
-          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/12 text-teal-200 border border-teal-400/30 backdrop-blur-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_6px_#5eead4]"></span>
             ${escapeHtml(st.store_display_name)}: Success • ${st.count} (${st.elapsed_ms}ms)
           </span>`;
         }
         if (stType === 'timeout') {
-          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-950/60 text-orange-300 border border-orange-800/50" title="${escapeHtml(st.warning || 'Timed out')}">
-            <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+          return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-400/12 text-orange-200 border border-orange-400/30 backdrop-blur-md" title="${escapeHtml(st.warning || 'Timed out')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-orange-300"></span>
             ${escapeHtml(st.store_display_name)}: Timeout
           </span>`;
         }
         if (stType === 'captcha') {
-          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/60 text-amber-300 border border-amber-800/50" title="${escapeHtml(st.warning || 'CAPTCHA/WAF skipped')}">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/12 text-amber-200 border border-amber-400/30 backdrop-blur-md" title="${escapeHtml(st.warning || 'CAPTCHA/WAF skipped')}">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
             ${escapeHtml(st.store_display_name)}: CAPTCHA skipped
           </span>`;
         }
-        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-950/60 text-rose-300 border border-rose-800/50" title="${escapeHtml(st.warning || '')}">
-          <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-400/12 text-rose-200 border border-rose-400/30 backdrop-blur-md" title="${escapeHtml(st.warning || '')}">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-300"></span>
           ${escapeHtml(st.store_display_name)}: ${escapeHtml(st.warning || 'Skipped')}
         </span>`;
       }).join('');
@@ -337,9 +526,9 @@
     }
 
     function sellerBadgeClass(tier) {
-      if (tier === '1P Official') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-      if (tier === '3P Verified Marketplace') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-      return 'bg-slate-800 text-slate-300 border-slate-700';
+      if (tier === '1P Official') return 'bg-teal-400/15 text-teal-200 border-teal-400/35';
+      if (tier === '3P Verified Marketplace') return 'bg-sky-400/15 text-sky-200 border-sky-400/35';
+      return 'bg-white/10 text-slate-200 border-white/15';
     }
 
     window.copyCouponCode = async function (code, btnEl) {
@@ -349,7 +538,6 @@
         btnEl.textContent = 'Copied!';
         setTimeout(() => { btnEl.textContent = orig; }, 1400);
       } catch (_e) {
-        // Fallback if clipboard API unavailable
         window.prompt('Copy coupon code:', code);
       }
     };
@@ -366,60 +554,58 @@
 
       let installmentHtml = '';
       if (p.installment_count && p.installment_value) {
-        installmentHtml = `<div class="text-xs text-slate-400 mt-0.5">${p.installment_count}x de ${formatBRL(p.installment_value)} ${p.interest_free ? '<span class="text-emerald-400 font-medium">sem juros</span>' : ''}</div>`;
+        installmentHtml = `<div class="text-xs text-slate-300/80 mt-0.5">${p.installment_count}x de ${formatBRL(p.installment_value)} ${p.interest_free ? '<span class="text-teal-300 font-medium">sem juros</span>' : ''}</div>`;
       } else if (p.regular_price && p.pix_price && p.regular_price > p.pix_price) {
-        installmentHtml = `<div class="text-xs text-slate-400 mt-0.5">ou ${formatBRL(p.regular_price)} no cartão</div>`;
+        installmentHtml = `<div class="text-xs text-slate-300/80 mt-0.5">ou ${formatBRL(p.regular_price)} no cartão</div>`;
       }
 
-      // Working Coupon Card (Tier 1 Native On-Page or Tier 2 Verified in Cart)
       let couponCardHtml = '';
       if (vc && vc.verified) {
         const tierBadgeClass = vc.verification_tier === 'Verified in Cart'
-          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-          : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+          ? 'bg-teal-400/20 text-teal-200 border-teal-300/40'
+          : 'bg-sky-400/20 text-sky-200 border-sky-300/40';
         const codeActionHtml = vc.code
           ? `<button
                type="button"
                onclick="copyCouponCode('${escapeHtml(vc.code)}', this)"
-               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-dashed border-emerald-500/60 text-emerald-300 font-mono text-xs font-bold cursor-pointer transition"
+               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/60 hover:bg-slate-900/80 border border-dashed border-teal-300/60 text-teal-200 font-mono text-xs font-bold cursor-pointer transition"
                title="Click to copy coupon code"
-             >${escapeHtml(vc.code)} <span class="text-[10px] font-sans font-normal text-slate-400">Copy</span></button>`
-          : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-sky-500/40 text-sky-300 text-xs font-medium">☑ Check on-page coupon box</span>`;
+             >${escapeHtml(vc.code)} <span class="text-[10px] font-sans font-normal text-slate-300">Copy</span></button>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950/50 border border-sky-300/35 text-sky-200 text-xs font-medium">☑ Check on-page coupon box</span>`;
 
         couponCardHtml = `
-          <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/35 p-2.5 space-y-1.5">
+          <div class="rounded-2xl bg-teal-400/10 backdrop-blur-md border border-teal-300/35 p-3 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${tierBadgeClass}">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide border ${tierBadgeClass}">
                 ${escapeHtml(vc.verification_tier)}
               </span>
-              <span class="text-xs font-bold text-emerald-300">-${formatBRL(vc.computed_discount)}</span>
+              <span class="text-xs font-bold text-teal-200">-${formatBRL(vc.computed_discount)}</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               ${codeActionHtml}
-              <span class="text-[11px] text-slate-300">${escapeHtml(vc.label)}</span>
+              <span class="text-[11px] text-slate-200">${escapeHtml(vc.label)}</span>
             </div>
-            ${vc.conditions ? `<div class="text-[11px] text-slate-400">${escapeHtml(vc.conditions)}</div>` : ''}
+            ${vc.conditions ? `<div class="text-[11px] text-slate-300/80">${escapeHtml(vc.conditions)}</div>` : ''}
           </div>
         `;
       }
 
-      // Collapsed "Unverified — Test at Checkout" tag (never alters Final Verified Price)
       let unverifiedHtml = '';
       if (unverifiedList.length > 0) {
         const itemsHtml = unverifiedList.map((u) => {
-          const codeStr = u.code ? `<code class="px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 font-mono text-[11px]">${escapeHtml(u.code)}</code>` : '';
-          return `<div class="flex items-center justify-between gap-2 py-1 border-t border-slate-800/80 first:border-t-0">
-            <div class="flex items-center gap-1.5">${codeStr}<span class="text-[11px] text-slate-400">${escapeHtml(u.label)}</span></div>
-            ${u.code ? `<button type="button" onclick="copyCouponCode('${escapeHtml(u.code)}', this)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Copy</button>` : ''}
+          const codeStr = u.code ? `<code class="px-1.5 py-0.5 rounded bg-black/40 text-amber-200 font-mono text-[11px]">${escapeHtml(u.code)}</code>` : '';
+          return `<div class="flex items-center justify-between gap-2 py-1 border-t border-white/10 first:border-t-0">
+            <div class="flex items-center gap-1.5">${codeStr}<span class="text-[11px] text-slate-300">${escapeHtml(u.label)}</span></div>
+            ${u.code ? `<button type="button" onclick="copyCouponCode('${escapeHtml(u.code)}', this)" class="text-[10px] px-2 py-0.5 rounded-lg glass-btn text-slate-200 cursor-pointer">Copy</button>` : ''}
           </div>`;
         }).join('');
         unverifiedHtml = `
-          <details class="rounded-xl bg-slate-950/60 border border-slate-800 px-2.5 py-1.5 text-xs">
-            <summary class="cursor-pointer text-amber-300/90 font-medium select-none">
+          <details class="rounded-xl bg-black/25 border border-white/10 px-3 py-2 text-xs">
+            <summary class="cursor-pointer text-amber-200/90 font-medium select-none">
               Unverified — Test at Checkout (${unverifiedList.length})
             </summary>
             <div class="mt-1.5 space-y-1">
-              <div class="text-[10px] text-slate-500">Not subtracted from Final Verified Price (login session required to verify).</div>
+              <div class="text-[10px] text-slate-400">Not subtracted from Final Verified Price (login session required to verify).</div>
               ${itemsHtml}
             </div>
           </details>
@@ -427,26 +613,26 @@
       }
 
       const savingsHtml = (isSimilar && offer.savings_label)
-        ? `<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${
+        ? `<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
             (offer.savings_vs_original || 0) > 0
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-              : 'bg-slate-800 text-slate-300 border border-slate-700'
+              ? 'bg-teal-400/15 text-teal-200 border border-teal-300/35'
+              : 'bg-white/10 text-slate-200 border border-white/15'
           }">${escapeHtml(offer.savings_label)}</div>`
         : '';
 
       const simBadge = (isSimilar && offer.similarity_score !== null && offer.similarity_score !== undefined)
-        ? `<span class="text-xs px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${Math.round(offer.similarity_score * 100)}% spec match</span>`
+        ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-fuchsia-400/15 text-fuchsia-200 border border-fuchsia-400/35">${Math.round(offer.similarity_score * 100)}% spec match</span>`
         : '';
 
       const specTags = [
-        offer.brand ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[11px] font-medium">${escapeHtml(offer.brand)}</span>` : '',
-        ...(offer.extracted_specs || []).slice(0, 3).map((s) => `<span class="px-2 py-0.5 rounded bg-slate-800/70 text-slate-400 text-[11px]">${escapeHtml(s)}</span>`),
+        offer.brand ? `<span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-100 text-[11px] font-medium border border-white/10">${escapeHtml(offer.brand)}</span>` : '',
+        ...(offer.extracted_specs || []).slice(0, 3).map((s) => `<span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 text-[11px] border border-white/10">${escapeHtml(s)}</span>`),
       ].filter(Boolean).join('');
 
       const imgSrc = offer.image_url || '';
       const imgHtml = imgSrc
-        ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(offer.title)}" loading="lazy" class="w-full h-44 object-contain bg-white rounded-xl p-2" />`
-        : `<div class="w-full h-44 rounded-xl bg-slate-800/80 flex items-center justify-center text-slate-500 text-xs">No image</div>`;
+        ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(offer.title)}" loading="lazy" class="w-full h-44 object-contain bg-white/95 rounded-2xl p-2.5 shadow-inner" />`
+        : `<div class="w-full h-44 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 text-xs">No image</div>`;
 
       const encodedTitle = encodeURIComponent(offer.title);
       const encodedBrand = encodeURIComponent(offer.brand || '');
@@ -455,16 +641,16 @@
       const hasVerifiedDiscount = Boolean(vc && vc.verified && basePrice && finalPrice < basePrice);
 
       return `
-        <article class="bg-slate-900 border ${hasVerifiedDiscount ? 'border-emerald-500/40' : 'border-slate-800'} hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3 transition shadow-lg">
+        <article class="glass-card ${hasVerifiedDiscount ? 'glass-card-deal' : ''} rounded-3xl p-4 flex flex-col justify-between gap-3.5">
           <div class="space-y-3">
             <div class="relative">
               ${imgHtml}
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-950/90 text-white border border-slate-700">${escapeHtml(offer.store_display_name)}</span>
-              ${offer.rating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-950/90 text-amber-300 border border-slate-700">★ ${offer.rating.toFixed(1)}</span>` : ''}
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-950/75 backdrop-blur-md text-white border border-white/20 shadow">${escapeHtml(offer.store_display_name)}</span>
+              ${offer.rating ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-950/75 backdrop-blur-md text-amber-300 border border-white/20 shadow">★ ${offer.rating.toFixed(1)}</span>` : ''}
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${sellerBadgeClass(offer.seller_tier)}">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${sellerBadgeClass(offer.seller_tier)}">
                 ${escapeHtml(offer.seller_tier)}${offer.seller_badge ? ' • ' + escapeHtml(offer.seller_badge) : ''}
               </span>
               ${simBadge}
@@ -474,33 +660,30 @@
               ${escapeHtml(offer.title)}
             </h3>
 
-            ${specTags ? `<div class="flex flex-wrap gap-1">${specTags}</div>` : ''}
+            ${specTags ? `<div class="flex flex-wrap gap-1.5">${specTags}</div>` : ''}
           </div>
 
-          <div class="pt-3 border-t border-slate-800/90 space-y-3">
-            <!-- Original Price (PIX & Installments) -->
+          <div class="pt-3 border-t border-white/10 space-y-3">
             <div>
-              ${p.original_price ? `<div class="text-xs text-slate-500 line-through">${formatBRL(p.original_price)}</div>` : ''}
+              ${p.original_price ? `<div class="text-xs text-slate-400 line-through">${formatBRL(p.original_price)}</div>` : ''}
               ${hasVerifiedDiscount ? `
-                <div class="text-xs text-slate-400">
-                  Original: <span class="line-through text-slate-500">${formatBRL(basePrice)}</span>
-                  ${isPix ? '<span class="text-slate-500"> (PIX)</span>' : ''}
+                <div class="text-xs text-slate-300">
+                  Original: <span class="line-through text-slate-400">${formatBRL(basePrice)}</span>
+                  ${isPix ? '<span class="text-slate-400"> (PIX)</span>' : ''}
                 </div>
               ` : ''}
               ${installmentHtml}
             </div>
 
-            <!-- Working Coupon Card -->
             ${couponCardHtml}
 
-            <!-- Highlighted Final Verified Price -->
-            <div class="rounded-xl ${hasVerifiedDiscount ? 'bg-emerald-500/10 border border-emerald-500/30 p-2.5' : ''}">
-              <div class="text-[10px] uppercase tracking-wider font-semibold ${hasVerifiedDiscount ? 'text-emerald-300' : 'text-slate-400'}">
+            <div class="rounded-2xl ${hasVerifiedDiscount ? 'bg-teal-400/12 border border-teal-300/35 p-3' : 'bg-white/5 border border-white/10 p-3'}">
+              <div class="text-[10px] uppercase tracking-wider font-semibold ${hasVerifiedDiscount ? 'text-teal-200' : 'text-slate-400'}">
                 Final Verified Price
               </div>
-              <div class="flex items-baseline gap-2">
-                <span class="text-2xl font-bold text-emerald-400">${formatBRL(finalPrice)}</span>
-                ${isPix ? '<span class="text-xs font-medium text-emerald-300">à vista no PIX</span>' : ''}
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="font-display text-2xl font-bold text-teal-300">${formatBRL(finalPrice)}</span>
+                ${isPix ? '<span class="text-xs font-medium text-teal-200/90">à vista no PIX</span>' : ''}
               </div>
             </div>
 
@@ -512,14 +695,14 @@
                 href="${escapeHtml(offer.url)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="flex-1 text-center px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition"
+                class="flex-1 text-center px-3 py-2.5 rounded-xl btn-aurora-mint font-semibold text-xs"
               >
                 Open Clean Link ↗
               </a>
               <button
                 type="button"
                 onclick="findSimilarFromCard('${encodedTitle}', ${refPriceArg}, '${encodedBrand}')"
-                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white font-medium text-xs border border-slate-700 transition cursor-pointer"
+                class="px-3.5 py-2.5 rounded-xl glass-btn text-slate-100 hover:text-white font-medium text-xs cursor-pointer"
                 title="Find equivalent alternative-brand products"
               >
                 Find Similar
@@ -640,28 +823,28 @@
           $('fallbackApiBadge').classList.remove('hidden');
         }
         const nativeCount = registry.filter((s) => s.mode === 'native').length;
-        $('headerStoreSummary').innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></span><span>${registry.length} Whitelisted BR Stores (${nativeCount} Native)</span>`;
+        $('headerStoreSummary').innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-fuchsia-400"></span><span>${registry.length} Whitelisted Stores (${nativeCount} Native)</span>`;
 
         container.innerHTML = registry.map((s) => {
           const isFb = s.mode === 'fallback_only';
           const badge = isFb
-            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-800/50" title="CAPTCHA/WAF wall — uses SERPAPI_KEY fallback when configured">Fallback</span>`
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30" title="CAPTCHA/WAF wall — uses SERPAPI_KEY fallback when configured">Fallback</span>`
             : (s.supports_guest_cart_coupons
-                ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/40" title="Supports guest cart coupon verification">Guest Cart</span>`
+                ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/30" title="Supports guest cart coupon verification">Guest Cart</span>`
                 : '');
           return `
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="${escapeHtml(s.domain)}">
-              <input type="checkbox" name="store" value="${escapeHtml(s.id)}" ${s.default_enabled ? 'checked' : ''} class="rounded border-slate-600 bg-slate-950 text-emerald-500" />
-              <span class="${isFb ? 'text-slate-400' : 'text-slate-200'}">${escapeHtml(s.display_name)}</span>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full store-chip cursor-pointer select-none text-xs" title="${escapeHtml(s.domain)}">
+              <input type="checkbox" name="store" value="${escapeHtml(s.id)}" ${s.default_enabled ? 'checked' : ''} class="rounded border-white/25 bg-slate-950/60 accent-teal-400" />
+              <span class="${isFb ? 'text-slate-400' : 'text-slate-100'}">${escapeHtml(s.display_name)}</span>
               ${badge}
             </label>
           `;
         }).join('');
       } catch (_err) {
         container.innerHTML = `
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="mercadolivre" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>Mercado Livre</span></label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="amazon" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>Amazon BR</span></label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none"><input type="checkbox" name="store" value="kabum" checked class="rounded border-slate-600 bg-slate-950 text-emerald-500" /><span>KaBuM!</span></label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full store-chip cursor-pointer select-none text-xs"><input type="checkbox" name="store" value="mercadolivre" checked class="accent-teal-400" /><span>Mercado Livre</span></label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full store-chip cursor-pointer select-none text-xs"><input type="checkbox" name="store" value="amazon" checked class="accent-teal-400" /><span>Amazon BR</span></label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full store-chip cursor-pointer select-none text-xs"><input type="checkbox" name="store" value="kabum" checked class="accent-teal-400" /><span>KaBuM!</span></label>
         `;
       }
     }
@@ -704,26 +887,6 @@
         showError(err.message || `Failed to export ${format.toUpperCase()}`);
       }
     }
-
-    $('searchForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      runExactSearch();
-    });
-
-    $('tabExact').addEventListener('click', () => setActiveTab('exact'));
-    $('tabSimilar').addEventListener('click', () => {
-      if (state.similarData) {
-        setActiveTab('similar');
-      } else {
-        runSimilarSearch();
-      }
-    });
-    $('topSimilarBtn').addEventListener('click', () => runSimilarSearch());
-    $('exportCsvBtn').addEventListener('click', () => exportActiveResults('csv'));
-    $('exportJsonBtn').addEventListener('click', () => exportActiveResults('json'));
-    $('includeSameBrandInput').addEventListener('change', () => {
-      if (state.activeTab === 'similar') runSimilarSearch();
-    });
 
     let pendingUpdateInfo = null;
 
@@ -781,7 +944,6 @@
         btn.textContent = 'Restarting...';
         $('updateBannerSubtitle').textContent = 'Installing update and restarting Bot Promoções BR... This page will reload automatically.';
 
-        // Poll /api/health until the newly launched version is online
         const expectedVersion = pendingUpdateInfo.latest_version;
         const pollTimer = setInterval(async () => {
           try {
@@ -807,6 +969,25 @@
       }
     }
 
+    $('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runExactSearch();
+    });
+
+    $('tabExact').addEventListener('click', () => setActiveTab('exact'));
+    $('tabSimilar').addEventListener('click', () => {
+      if (state.similarData) {
+        setActiveTab('similar');
+      } else {
+        runSimilarSearch();
+      }
+    });
+    $('topSimilarBtn').addEventListener('click', () => runSimilarSearch());
+    $('exportCsvBtn').addEventListener('click', () => exportActiveResults('csv'));
+    $('exportJsonBtn').addEventListener('click', () => exportActiveResults('json'));
+    $('includeSameBrandInput').addEventListener('change', () => {
+      if (state.activeTab === 'similar') runSimilarSearch();
+    });
     $('installUpdateBtn').addEventListener('click', triggerAutoUpdate);
     $('dismissUpdateBtn').addEventListener('click', () => $('updateBanner').classList.add('hidden'));
 
